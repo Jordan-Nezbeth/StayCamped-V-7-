@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>List a camper | StayCamped</title>
-  <link rel="stylesheet" href="style.css">
+  <title>List a camper | Stay Camped</title>
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
-  <main>
-    <h1>List a camper</h1>
-    <p><a href="host-portal.html">Host dashboard</a></p>
-    <p id="listing-status" role="status">Checking your sign-in…</p>
-    <form id="publish-listing" hidden>
+<header class="site-header wrap">
+  <a class="brand" href="./" aria-label="Stay Camped home"><img src="logo.png" alt="Stay Camped"></a>
+  <nav aria-label="Main navigation"><a href="book-a-stay.html">Browse campers</a><a href="host-portal.html">Host dashboard</a><a href="portal-landing.html">Your account</a></nav>
+</header>
+<main class="wrap branded-page">
+  <section class="stays-intro" aria-labelledby="page-title"><div><h1 id="page-title">List a camper</h1><p>Set your nightly rate and tell guests where you deliver.</p></div></section>
+  <section class="booking-card branded-card"><p id="listing-status" role="status">Checking your sign-in…</p><form id="publish-listing" hidden>
       <p><label for="title">Camper name</label>
       <input id="title" name="title" maxlength="120" required></p>
       <p><label for="location">Delivery area or campground</label>
@@ -22,8 +24,9 @@
       <p><label for="description">Description and setup details</label>
       <textarea id="description" name="description" maxlength="1500"></textarea></p>
       <button type="submit">Publish camper</button>
-    </form>
-  </main>
-  <script type="module" src="./publish-listing.js"></script>
+    </form><p><a href="host-portal.html">Back to host dashboard</a></p></section>
+</main>
+<footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
+<script type="module" src="./publish-listing.js"></script>
 </body>
 </html>

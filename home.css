@@ -111,3 +111,32 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 #guest-sign-in:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.25rem; }
 .guest-dashboard .btn { color: #1a1a1a; }
 .stays-footer { border-top: 1px solid var(--line); color: var(--muted); }
+
+.branded-page { padding: .75rem 0 3rem; }
+.branded-card { margin-top: 1.25rem; background: #1c1c1c; }
+.branded-card form { max-width: 32rem; }
+.branded-card textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  border: 1px solid #666;
+  border-radius: .55rem;
+  padding: .65rem;
+  font: inherit;
+}
+.branded-card button {
+  min-height: 48px;
+  padding: .7rem 1.25rem;
+  border-radius: 999px;
+  color: #1a1a1a;
+  background: var(--accent);
+}
+.branded-card button:hover { background: #ffbc42; }
+.branded-card p a, .branded-page > p a { color: var(--accent); }
+.branded-card .founder-photo { display: block; width: min(100%, 220px); border-radius: 1rem; margin: 2rem auto 0; }
+.portal-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.legacy-tools .site-header { background: var(--paper); text-align: left; }
+.legacy-tools .site-header .brand img { margin: 0; }
+@media (max-width: 620px) {
+  .portal-options { grid-template-columns: 1fr; gap: 0; }
+}

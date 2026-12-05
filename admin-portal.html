@@ -62,8 +62,13 @@
       padding: 0.5rem 0;
     }
   </style>
+<link rel="stylesheet" href="home.css">
 </head>
-<body>
+<body class="legacy-tools">
+<header class="site-header wrap">
+  <a class="brand" href="./" aria-label="Stay Camped home"><img src="logo.png" alt="Stay Camped"></a>
+  <nav aria-label="Main navigation"><a href="book-a-stay.html">Browse campers</a><a href="host-portal.html">Host dashboard</a><a href="portal-landing.html">Your account</a></nav>
+</header>
   <header>
     <a href="index.html"><img src="logo.png" alt="StayCamped Logo" /></a>
     <h2>Admin Portal</h2>
@@ -252,5 +257,6 @@ async function loadNotes() {
     loadNotes();
 
   </script>
+<footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
 </body>
 </html>

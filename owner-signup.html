@@ -1,83 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Become a StayCamped Host - List Your Camper and Earn Passive Income!" />
-    <title>Become a Host | StayCamped</title>
-    <link rel="stylesheet" href="style.css" />
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-        background-color: #1c1c1c;
-        color: #f4f4f4;
-        margin: 0;
-        padding: 0;
-      }
-      header {
-        text-align: center;
-        padding: 2rem;
-        background-color: #262626;
-      }
-      header img {
-        width: 160px;
-        margin-bottom: 1rem;
-      }
-      header h1 {
-        font-size: 2rem;
-        color: #ffa500;
-        margin: 0;
-      }
-      header p {
-        color: #ccc;
-      }
-      form {
-        max-width: 600px;
-        margin: 2rem auto;
-        padding: 2rem;
-        background: #2e2e2e;
-        border-radius: 10px;
-      }
-      label {
-        display: block;
-        margin-bottom: 0.5rem;
-        font-weight: bold;
-      }
-      input, select, textarea {
-        width: 100%;
-        padding: 0.75rem;
-        margin-bottom: 1.5rem;
-        border: none;
-        border-radius: 5px;
-      }
-      button {
-        background-color: #ffa500;
-        color: #1c1c1c;
-        border: none;
-        padding: 1rem 2rem;
-        border-radius: 5px;
-        cursor: pointer;
-        font-weight: bold;
-      }
-      .success-message {
-        text-align: center;
-        font-size: 1.2rem;
-        color: #00ff88;
-        margin-top: 1rem;
-      }
-    </style>
-  </head>
-  <body>
-    <header>
-      <a href="index.html">
-  <img src="Untitled design.png" alt="StayCamped Logo" />
-</a>
-
-      <h1>Create your host account</h1>
-    <p>Create an account to publish your camper and manage booking requests.</p>
-    </header>
-
-    <form id="account-signup" data-next="host-portal.html">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your host account | Stay Camped</title>
+  <link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header class="site-header wrap">
+  <a class="brand" href="./" aria-label="Stay Camped home"><img src="logo.png" alt="Stay Camped"></a>
+  <nav aria-label="Main navigation"><a href="book-a-stay.html">Browse campers</a><a href="host-portal.html">Host dashboard</a><a href="portal-landing.html">Your account</a></nav>
+</header>
+<main class="wrap branded-page">
+  <section class="stays-intro" aria-labelledby="page-title"><div><h1 id="page-title">Create your host account</h1><p>List your camper and manage booking requests.</p></div></section>
+  <section class="booking-card branded-card"><form id="account-signup" data-next="host-portal.html">
       <label for="signup-email">Email address</label>
       <input type="email" id="signup-email" name="email" autocomplete="email" required>
       <label for="signup-password">Password</label>
@@ -85,8 +21,9 @@
       <button type="submit">Create account</button>
       <p id="signup-status" role="status"></p>
       <p><a href="host-portal.html">Already have an account? Sign in to host</a></p>
-    </form>
-
-    <script type="module" src="./account-signup.js"></script>
-  </body>
+    </form></section>
+</main>
+<footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
+<script type="module" src="./account-signup.js"></script>
+</body>
 </html>

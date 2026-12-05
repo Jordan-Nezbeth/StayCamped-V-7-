@@ -1,87 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="description" content="StayCamped - Book Your RV Stay Easily"/>
-  <title>Book a Stay | StayCamped</title>
-  <link rel="stylesheet" href="style.css" />
-  <style>
-    .form-section {
-      max-width: 700px;
-      margin: 4rem auto;
-      background-color: #1e1e1e;
-      padding: 2rem;
-      border-radius: 16px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-      color: #fff;
-    }
-    .form-section h1 {
-      text-align: center;
-      color: #FFA500;
-      margin-bottom: 1rem;
-    }
-    .form-section p {
-      text-align: center;
-      margin-bottom: 2rem;
-      font-style: italic;
-    }
-    .form-section label {
-      display: block;
-      margin-top: 1rem;
-      font-weight: bold;
-    }
-    .form-section input,
-    .form-section select,
-    .form-section textarea {
-      width: 100%;
-      padding: 0.75rem;
-      margin-top: 0.5rem;
-      border: none;
-      border-radius: 8px;
-      background: #2e2e2e;
-      color: white;
-    }
-    .form-section input[type="submit"] {
-      background-color: #FFA500;
-      color: #000;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 2rem;
-      transition: background 0.3s ease;
-    }
-    .form-section input[type="submit"]:hover {
-      background-color: #ff9900;
-    }
-    .success-message {
-      display: none;
-      text-align: center;
-      margin-top: 2rem;
-      padding: 1rem;
-      background: #28a745;
-      border-radius: 8px;
-      color: white;
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your guest account | Stay Camped</title>
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
-  <header>
-    <a href="index.html">
-      <img src="logo.png" alt="StayCamped Logo" class="logo" width="180" />
-    </a>
-    <nav>
-      <a href="index.html">Home</a>
-      <a href="about.html">About</a>
-      <a href="owner-signup.html">List Your Camper</a>
-      <a href="guest-signup.html" class="active">Book a Stay</a>
-      <a href="onboard.html">Partner Onboarding</a>
-    </nav>
-  </header>
-
-  <main class="form-section">
-    <h1>Create your guest account</h1>
-    <p>Create an account to request a camper and track your stay.</p>
-    <form id="account-signup" data-next="book-a-stay.html">
+<header class="site-header wrap">
+  <a class="brand" href="./" aria-label="Stay Camped home"><img src="logo.png" alt="Stay Camped"></a>
+  <nav aria-label="Main navigation"><a href="book-a-stay.html">Browse campers</a><a href="host-portal.html">Host dashboard</a><a href="portal-landing.html">Your account</a></nav>
+</header>
+<main class="wrap branded-page">
+  <section class="stays-intro" aria-labelledby="page-title"><div><h1 id="page-title">Create your guest account</h1><p>Request a camper and manage your stays.</p></div></section>
+  <section class="booking-card branded-card"><form id="account-signup" data-next="book-a-stay.html">
       <label for="signup-email">Email address</label>
       <input type="email" id="signup-email" name="email" autocomplete="email" required>
       <label for="signup-password">Password</label>
@@ -89,13 +21,9 @@
       <button type="submit">Create account</button>
       <p id="signup-status" role="status"></p>
       <p><a href="book-a-stay.html">Already have an account? Sign in to book</a></p>
-    </form>
-  </main>
-
-  <footer>
-    <p>© 2025 StayCamped • Secure • Trusted • Support</p>
-  </footer>
-
-  <script type="module" src="./account-signup.js"></script>
+    </form></section>
+</main>
+<footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
+<script type="module" src="./account-signup.js"></script>
 </body>
 </html>

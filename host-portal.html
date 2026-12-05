@@ -15,7 +15,7 @@
     </nav>
   </header>
   <main class="wrap dashboard-page">
-    <h1>Host dashboard</h1>
+    <section class="stays-intro" aria-labelledby="page-title"><div><h1 id="page-title">Host dashboard</h1><p>Manage your campers, booking requests, and delivery quotes.</p></div></section>
     <form id="sign-in" class="booking-card dashboard-sign-in" hidden>
       <label for="host-email">Email</label>
       <input id="host-email" name="email" type="email" required autocomplete="email">
@@ -34,6 +34,7 @@
     <p id="booking-message" role="status">Loading booking requests…</p>
     <section id="requests" aria-labelledby="requests-title"></section>
   </main>
+<footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
   <script type="module" src="./host-bookings.js"></script>
 </body>
 </html>
