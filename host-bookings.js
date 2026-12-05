@@ -40,7 +40,7 @@ async function loadDashboard() {
 
 async function loadRequests(userId) {
   const { data, error } = await supabase.from('booking_requests')
-    .select('id,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by')
+    .select('id,camper_title,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by')
     .eq('owner_id', userId)
     .order('created_at', { ascending: false });
 
@@ -55,9 +55,11 @@ async function loadRequests(userId) {
 function renderRequest(booking) {
   const card = document.createElement('article');
   card.className = 'card';
+  const title = document.createElement('h3');
+  title.textContent = booking.camper_title || 'Camper stay';
   const summary = document.createElement('p');
   summary.textContent = booking.check_in + ' to ' + booking.check_out + ' · ' + booking.status;
-  card.append(summary);
+  card.append(title, summary);
   if (booking.campground) {
     const site = document.createElement('p');
     site.textContent = booking.campground + ' · Site ' + booking.campsite;
