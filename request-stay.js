@@ -3,6 +3,8 @@ import { supabase } from './loadListings.js';
 const signIn = document.querySelector('#renter-sign-in');
 const bookingForm = document.querySelector('#request-stay');
 const status = document.querySelector('#stay-status');
+const estimate = document.querySelector('#stay-estimate');
+const nightlyRates = new Map();
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 signIn.addEventListener('submit', async (event) => {
@@ -24,6 +26,23 @@ signIn.addEventListener('submit', async (event) => {
   }
 });
 
+bookingForm.addEventListener('input', updateEstimate);
+
+function updateEstimate() {
+  const { camper, arrival, departure } = bookingForm.elements;
+  const nights = (departure.valueAsNumber - arrival.valueAsNumber) / 86_400_000;
+  const rate = nightlyRates.get(camper.value);
+
+  if (!Number.isInteger(nights) || nights < 1 || !Number.isFinite(rate)) {
+    estimate.textContent = 'Select your dates to estimate the camper rental.';
+    return;
+  }
+
+  const subtotal = dollars.format(nights * Math.round(rate * 100) / 100);
+  const duration = nights === 1 ? '1 night' : nights + ' nights';
+  estimate.textContent = 'Camper subtotal: ' + subtotal + ' (' + duration + ' × ' + dollars.format(rate) + ').';
+}
+
 bookingForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const { camper, arrival, departure } = bookingForm.elements;
@@ -44,6 +63,7 @@ bookingForm.addEventListener('submit', async (event) => {
     status.textContent = 'Your request is on file for the host to review.';
     arrival.value = '';
     departure.value = '';
+    updateEstimate();
   } catch {
     status.textContent = 'Unable to request that stay. Check your dates and try again.';
   } finally {
@@ -68,12 +88,14 @@ async function loadCampers() {
     return;
   }
 
+  for (const camper of data) nightlyRates.set(camper.id, Number(camper.price_per_night));
   bookingForm.elements.camper.replaceChildren(...data.map(camper => new Option(
     [camper.title, camper.location, dollars.format(camper.price_per_night) + ' per night']
       .filter(Boolean).join(' · '),
     camper.id,
   )));
   bookingForm.hidden = data.length === 0;
+  updateEstimate();
   status.textContent = data.length ? '' : 'No campers are available to request right now.';
 }
 
