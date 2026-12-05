@@ -1,138 +1,72 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Book a Stay - StayCamped</title>
-  <link rel="stylesheet" href="style.css" />
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background-color: #1a1a1a;
-      color: #fff;
-    }
-    header {
-      background-color: #262626;
-      padding: 1rem 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    header img {
-      height: 50px;
-    }
-    .container {
-      max-width: 1200px;
-      margin: 2rem auto;
-      padding: 1rem;
-    }
-    h1, h2 {
-      color: #ffa500;
-    }
-    .campground-links, .camper-booking-section {
-      background: #2a2a2a;
-      padding: 1.5rem;
-      margin-bottom: 2rem;
-      border-radius: 8px;
-    }
-    .btn {
-      background: #ffa500;
-      color: #1a1a1a;
-      border: none;
-      padding: 0.5rem 1.5rem;
-      border-radius: 4px;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-block;
-      margin-top: 1rem;
-    }
-    ul {
-      list-style-type: none;
-      padding: 0;
-    }
-    li a {
-      color: #ffa500;
-      text-decoration: none;
-    }
-    li a:hover {
-      text-decoration: underline;
-    }
-    .optional-section {
-      background-color: #2a2a2a;
-      padding: 1.5rem;
-      margin-bottom: 2rem;
-      border-radius: 8px;
-    }
-    .optional-section label, .optional-section textarea, .optional-section select {
-      display: block;
-      margin: 0.5rem 0;
-      width: 100%;
-      padding: 0.5rem;
-      border-radius: 4px;
-      border: none;
-    }
-    .optional-section textarea {
-      height: 100px;
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse camper rentals and request delivery and setup at your campsite.">
+  <title>Browse campers | Stay Camped</title>
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
-  <header>
-    <a href="index.html"><img src="logo.png" alt="StayCamped Logo" /></a>
-    <h2>Book a Stay</h2>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="Stay Camped home">Stay<span>Camped</span></a>
+    <nav aria-label="Main navigation">
+      <a href="owner-signup.html">Become a host</a>
+      <a class="account-link" href="guest-portal.html">Your stays</a>
+    </nav>
   </header>
-
-  <div class="container">
-    <h1>Let’s Plan Your Perfect Camping Trip!</h1>
-    <p>Follow these easy steps to get started:</p>
-
-    <div class="campground-links">
-      <h2>⛺ Step 1: Book Your Campsite</h2>
-      <p>Find a campsite nearby through one of these trusted sources:</p>
-      <ul>
-        <li><a href="https://www.recreation.gov" target="_blank">Recreation.gov</a></li>
-        <li><a href="https://www.campspot.com" target="_blank">CampSpot.com</a></li>
-        <li><a href="https://www.reserveamerica.com" target="_blank">ReserveAmerica.com</a></li>
-        <li><a href="https://www.hipcamp.com" target="_blank">Hipcamp.com</a></li>
-        <li><a href="https://www.stateparks.com" target="_blank">Find Your State Parks</a></li>
-      </ul>
-      <p><strong>Pro Tip:</strong> Open these in a new tab so you can come back here to complete your camper booking!</p>
-    </div>
-
-    <section class="camper-booking-section">
+  <main class="wrap">
+    <section class="booking-intro" aria-labelledby="browse-title">
+      <h1 id="browse-title">Find your camper.</h1>
+      <p>Choose a camper and dates. Your host confirms delivery and setup at your campsite.</p>
+    </section>
+    <div class="booking-layout">
+    <section class="booking-card">
       <h2>Request a camper</h2>
       <p>Choose a camper and your stay dates. The host reviews your request before the stay is confirmed.</p>
-      <p><a href="guest-portal.html">View your booking requests</a></p>
       <ul id="browse-campers" aria-label="Published campers" hidden></ul>
       <form id="renter-sign-in" hidden>
         <label for="renter-email">Email</label>
         <input id="renter-email" name="email" type="email" autocomplete="email" required>
         <label for="renter-password">Password</label>
         <input id="renter-password" name="password" type="password" autocomplete="current-password" required>
-        <button>Sign in</button>
-      <p><a href="guest-signup.html">Create a guest account</a></p>
+        <button class="button">Sign in</button>
+        <p><a href="guest-signup.html">Create a guest account</a></p>
         <p><a href="reset-password.html">Forgot password?</a></p>
       </form>
       <form id="request-stay" hidden>
         <label for="camper">Camper</label>
         <select id="camper" name="camper" required></select>
+        <div class="date-fields"><div>
         <label for="arrival">Check-in</label>
         <input id="arrival" name="arrival" type="date" required>
+        </div><div>
         <label for="departure">Check-out</label>
         <input id="departure" name="departure" type="date" required>
+        </div></div>
         <label for="campground">Campground name</label>
         <input id="campground" name="campground" maxlength="160" required>
         <label for="campsite">Campsite number</label>
         <input id="campsite" name="campsite" maxlength="80" required>
         <p id="stay-estimate" aria-live="polite">Select your dates to estimate the camper rental.</p>
         <p>A request is free. Review the full price, including any delivery, fees, taxes, or deposit, before paying. Campsite fees are separate.</p>
-        <button>Request stay</button>
+        <button class="button">Request stay</button>
       </form>
       <p id="stay-status" role="status">Loading campers…</p>
     </section>
-  </div>
-
+      <aside class="booking-card campsite-help" aria-labelledby="campsite-title">
+        <h2 id="campsite-title">Need a campsite?</h2>
+        <p>Reserve your campsite directly with the campground. Have the site number ready when you request your camper.</p>
+        <ul>
+          <li><a href="https://www.recreation.gov" target="_blank" rel="noopener noreferrer">Recreation.gov</a></li>
+          <li><a href="https://www.campspot.com" target="_blank" rel="noopener noreferrer">Campspot</a></li>
+          <li><a href="https://www.reserveamerica.com" target="_blank" rel="noopener noreferrer">ReserveAmerica</a></li>
+          <li><a href="https://www.hipcamp.com" target="_blank" rel="noopener noreferrer">Hipcamp</a></li>
+          <li><a href="https://www.stateparks.com" target="_blank" rel="noopener noreferrer">Find a state park</a></li>
+        </ul>
+      </aside>
+    </div>
+  </main>
   <script type="module" src="./request-stay.js"></script>
 </body>
 </html>

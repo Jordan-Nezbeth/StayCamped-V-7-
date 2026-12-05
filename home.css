@@ -47,3 +47,24 @@ dd { margin: .4rem 0 0; color: var(--muted); }
   .hero-photo { height: clamp(230px, 57vw, 420px); }
   dl { grid-template-columns: 1fr; gap: 1rem; }
 }
+
+.booking-intro { padding: clamp(2rem, 5vw, 5rem) 0 2rem; }
+.booking-intro p { color: var(--muted); font-size: 1.125rem; }
+.booking-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; padding-bottom: 3rem; }
+.booking-card { background: #fffdf7; border: 1px solid var(--line); border-radius: 1.25rem; padding: clamp(1.25rem, 3.5vw, 2.6rem); }
+.booking-card h2 { font-size: clamp(1.75rem, 3vw, 2.65rem); }
+.booking-card p { color: var(--muted); }
+.booking-card form { margin-top: 1.5rem; }
+.booking-card label { display: block; font-weight: 650; margin: .75rem 0 .3rem; }
+.booking-card input, .booking-card select { width: 100%; min-width: 0; min-height: 48px; padding: .65rem; font: inherit; color: var(--ink); background: white; border: 1px solid #aebbae; border-radius: .55rem; }
+.booking-card :is(input, select, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.booking-card button { border: 0; font: inherit; font-weight: 650; cursor: pointer; margin-top: 1rem; }
+.booking-card button:disabled { opacity: .65; cursor: wait; }
+.date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+#stay-estimate, #browse-campers li { background: #e8ebdf; border-radius: .75rem; padding: .75rem 1rem; }
+#browse-campers { list-style: none; padding: 0; }
+#browse-campers li + li { margin-top: .55rem; }
+.campsite-help { background: #e8ebdf; }
+.campsite-help ul { padding-inline-start: 1.1rem; }
+.campsite-help li { margin-block: .4rem; }
+@media (max-width: 760px) { .booking-layout { grid-template-columns: 1fr; } }
