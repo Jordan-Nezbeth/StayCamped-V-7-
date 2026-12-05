@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Guest Portal | StayCamped</title>
+  <title>Host Portal | StayCamped</title>
   <link rel="stylesheet" href="style.css" />
   <style>
     body {
@@ -61,39 +61,20 @@
 <body>
   <header>
     <a href="index.html"><img src="logo.png" alt="StayCamped Logo" /></a>
-    <nav>
-      <a href="#">Dashboard</a>
-      <a href="#">My Bookings</a>
-      <a href="#">Saved Stays</a>
-      <a href="#">Messages</a>
-      <a href="#">Logout</a>
-    </nav>
   </header>
-
-  <div class="dashboard">
-    <h2>Welcome Back, [Guest Name]!</h2>
-
-    <div class="section">
-      <h3>Upcoming Trips</h3>
-      <div class="card">
-        <p><strong>Lakeview Campground</strong> — Aug 18-20</p>
-        <p>Camper: 2022 Grand Design Imagine</p>
-        <button class="btn">View Details</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>StayCamped Tools</h3>
-      <ul>
-        <li>📆 Booking Calendar</li>
-        <li>📍 Campground Info</li>
-        <li>🧾 Past Receipts</li>
-        <li>⭐ Rate Your Stay</li>
-        <li>💬 Support Chat</li>
-      </ul>
-    </div>
-  </div>
+  <main class="dashboard">
+    <h1>Host booking requests</h1>
+    <p><a href="host-listing-form.html">List a camper</a></p>
+    <form id="sign-in" hidden>
+      <label for="host-email">Email</label>
+      <input id="host-email" name="email" type="email" required autocomplete="email">
+      <label for="host-password">Password</label>
+      <input id="host-password" name="password" type="password" required autocomplete="current-password">
+      <button class="btn">Sign in</button>
+    </form>
+    <p id="booking-message" role="status">Loading booking requests…</p>
+    <section id="requests" aria-label="Booking requests"></section>
+  </main>
+  <script type="module" src="./host-bookings.js"></script>
 </body>
 </html>
-
-<!-- ADMIN PORTAL CAN BE GENERATED NEXT -->
