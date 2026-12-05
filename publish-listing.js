@@ -2,6 +2,8 @@ import { supabase } from './loadListings.js';
 
 const form = document.querySelector('#publish-listing');
 const status = document.querySelector('#listing-status');
+let publicationId;
+form.addEventListener('input', () => { publicationId = undefined; });
 
 try {
   const { data: { session }, error } = await supabase.auth.getSession();
@@ -32,17 +34,18 @@ form.addEventListener('submit', async (event) => {
       return;
     }
 
-    const { error } = await supabase.from('Listings').insert({
-      owner_id: user.id,
-      title,
-      location,
-      price_per_night: Number(fields.get('rate')),
-      description: String(fields.get('description')).trim(),
-      is_published: true,
+    publicationId ??= crypto.randomUUID();
+    const { error } = await supabase.rpc('publish_marketplace_camper', {
+      p_id: publicationId,
+      p_title: title,
+      p_location: location,
+      p_rate: Number(fields.get('rate')),
+      p_description: String(fields.get('description')).trim(),
     });
 
     if (error) throw error;
     form.reset();
+    publicationId = undefined;
     status.textContent = 'Your camper is published and available for booking requests.';
   } catch {
     status.textContent = 'Unable to publish your camper. Please try again.';

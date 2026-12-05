@@ -82,10 +82,7 @@ async function loadCampers() {
     return;
   }
 
-  const { data, error } = await supabase.from('Listings')
-    .select('id,title,location,price_per_night')
-    .gt('price_per_night', 0)
-    .order('title');
+  const { data, error } = await supabase.rpc('marketplace_campers');
   if (error) {
     status.textContent = 'Camper listings are temporarily unavailable.';
     return;
