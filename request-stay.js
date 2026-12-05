@@ -63,7 +63,7 @@ bookingForm.addEventListener('submit', async (event) => {
       p_campsite: campsite.value.trim(),
     });
     if (error) throw error;
-    status.textContent = 'Your request is on file for the host to review.';
+    status.textContent = 'Check your guest portal for the current status of this request.';
     arrival.value = '';
     departure.value = '';
     updateEstimate();

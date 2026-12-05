@@ -9,6 +9,7 @@ const bookingLabels = {
   pending: 'Waiting for host review',
   accepted: 'Accepted by host',
   declined: 'Declined by host',
+  withdrawn: 'Withdrawn by guest',
 };
 
 try {
@@ -20,7 +21,7 @@ try {
     status.textContent = 'Sign in to view your booking requests.';
   } else {
     const { data, error } = await supabase.from('booking_requests')
-      .select('check_in,check_out,nightly_price,status,campground,campsite,setup_window')
+      .select('id,check_in,check_out,nightly_price,status,campground,campsite,setup_window')
       .eq('renter_id', session.user.id)
       .order('created_at', { ascending: false });
     if (error) throw error;
@@ -47,6 +48,27 @@ function renderRequest(booking) {
       ? site + ' · Setup window: ' + booking.setup_window
       : site;
     card.append(delivery);
+  }
+  if (booking.status === 'pending') {
+    const withdraw = document.createElement('button');
+    withdraw.type = 'button';
+    withdraw.className = 'btn';
+    withdraw.textContent = 'Withdraw request';
+    withdraw.addEventListener('click', async () => {
+      if (!window.confirm('Withdraw this booking request?')) return;
+      withdraw.disabled = true;
+      try {
+        const { error } = await supabase.rpc('withdraw_pending_booking', { p_booking: booking.id });
+        if (error) throw error;
+        detail.textContent = bookingLabels.withdrawn + ' · ' + dollars.format(booking.nightly_price) + ' per night';
+        withdraw.remove();
+        status.textContent = 'Booking request withdrawn.';
+      } catch {
+        status.textContent = 'Unable to withdraw this request. Refresh to check its latest status.';
+        withdraw.disabled = false;
+      }
+    });
+    card.append(withdraw);
   }
   return card;
 }
