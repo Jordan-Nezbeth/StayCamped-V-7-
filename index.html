@@ -1,47 +1,52 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Find a camper for your campground stay, delivered and set up by a local host.">
-  <title>Stay Camped | Camper rentals delivered to your campsite</title>
-  <link rel="stylesheet" href="home.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="StayCamped - Arrive. Relax. StayCamped." />
+  <title>StayCamped</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="site-header wrap">
-    <a class="brand" href="./" aria-label="Stay Camped home">Stay<span>Camped</span></a>
-    <nav aria-label="Main navigation">
-      <a href="about.html">About</a>
-      <a href="owner-signup.html">Become a host</a>
-      <a class="account-link" href="portal-landing.html">Sign in</a>
-    </nav>
-  </header>
-  <main class="wrap">
-    <section class="hero" aria-labelledby="welcome">
-      <div class="intro">
-        <h1 id="welcome">Your camper.<br><em>Ready when you arrive.</em></h1>
-        <p>Choose a camper for your campground stay. Your host delivers it and sets it up at your site.</p>
-        <a class="button" href="book-a-stay.html">Browse campers <span aria-hidden="true">↗</span></a>
-      </div>
-      <img class="hero-photo" src="hero.jpg" width="2048" height="1363"
-           alt="Guests gathered around a campfire beside their camper at dusk" fetchpriority="high">
+<header style="position: relative; background: #262626; padding: 3.5rem 1rem 1rem; text-align: center;">
+  <!-- Portal Login Button - top right -->
+  <a href="portal-landing.html" style="position: absolute; top: 1rem; right: 1.5rem; background-color: #ffa500; color: #1a1a1a; padding: 0.5rem 1rem; text-decoration: none; border-radius: 4px; font-weight: bold;">Portal Login</a>
+
+  <!-- Centered Logo -->
+  <a href="index.html">
+    <img src="logo.png" alt="StayCamped Logo" style="height: auto; width: min(310px, 72vw);" />
+  </a>
+
+  <!-- Slogan -->
+  <h1 style="color: #fff; margin: 0;">Arrive. Relax. StayCamped.</h1>
+
+  <!-- Navigation Links -->
+  <nav style="margin-top: 1rem;">
+    <a href="about.html" style="color: #ffa500; margin: 0 1rem; text-decoration: none; font-weight: bold;">About</a>
+    <a href="owner-signup.html" style="color: #ffa500; margin: 0 1rem; text-decoration: none; font-weight: bold;">List Your Camper</a>
+    <a href="book-a-stay.html" style="color: #ffa500; margin: 0 1rem; text-decoration: none; font-weight: bold;">Book a Stay</a>
+    <a href="partner-onboarding.html" style="color: #ffa500; margin: 0 1rem; text-decoration: none; font-weight: bold;">Partner Onboarding</a>
+<a href="portal-landing.html" style="color: #ffa500; margin: 0 1rem; text-decoration: none; font-weight: bold;">Portal Login</a>
+</nav>
+</header>
+  <main>
+    <section class="Hero">
+      <img src="hero.jpg" alt="Family camping scene" />
     </section>
-    <section class="guide" aria-labelledby="how">
-      <h2 id="how">How it works</h2>
-      <dl>
-        <div><dt>Reserve your campsite</dt><dd>Choose a campground and reserve your site directly with the park.</dd></div>
-        <div><dt>Request a camper</dt><dd>Pick your camper and dates, then send your campground and site number to the host.</dd></div>
-        <div><dt>Confirm delivery</dt><dd>Your host confirms the setup window and delivery quote before checkout.</dd></div>
-      </dl>
+
+    <section class="cta">
+      <h2>Why StayCamped?</h2>
+      <p> Guests stay.Owners earn.StayCamped makes it easy.</p>
     </section>
-    <section class="host" aria-labelledby="host-title">
-      <div><h2 id="host-title">Put your camper to work.</h2><p>Set your rate and delivery area. Review requests from your host dashboard.</p></div>
-      <a class="button button-light" href="owner-signup.html">List your camper <span aria-hidden="true">↗</span></a>
+
+    <section class="form-links">
+      <a href="guest-signup.html" class="button">Become a Guest</a>
+      <a href="owner-signup.html" class="button">Become a Host</a>
     </section>
   </main>
-  <footer class="wrap site-footer">
-    <a class="brand" href="./">Stay<span>Camped</span></a>
-    <a href="partner-onboarding.html">Campground partners</a>
+
+  <footer>
+    <p>© 2025 StayCamped • Secure • Trusted • Support</p>
   </footer>
 </body>
 </html>
