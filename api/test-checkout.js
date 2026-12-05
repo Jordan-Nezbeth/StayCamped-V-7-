@@ -1,5 +1,6 @@
 const stripeSessions = 'https://api.stripe.com/v1/checkout/sessions';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const vercelHost = /^[a-z0-9-]+\.vercel\.app$/;
 const supabase = 'https://vqoirfycaqbaknfetdxj.supabase.co';
 
 module.exports = async function testCheckout(req, res) {
@@ -9,11 +10,12 @@ module.exports = async function testCheckout(req, res) {
   const configuredFee = process.env.STAYCAMPED_TEST_BOOKING_FEE_CENTS ?? '';
   const fee = Number(configuredFee);
   const previewHost = process.env.VERCEL_URL ?? '';
+  const branchHost = process.env.VERCEL_BRANCH_URL ?? '';
   const enabled = process.env.VERCEL_ENV === 'preview'
     && /^(sk|rk)_test_/.test(stripeKey ?? '')
     && Boolean(supabaseKey)
     && /^\d{1,6}$/.test(configuredFee) && fee > 0
-    && /^[a-z0-9-]+\.vercel\.app$/.test(previewHost);
+    && vercelHost.test(previewHost);
 
   if (req.method === 'GET') return res.status(200).json(enabled ? { enabled, feeCents: fee } : { enabled });
   if (req.method !== 'POST') {
@@ -22,8 +24,13 @@ module.exports = async function testCheckout(req, res) {
   }
   if (!enabled) return res.status(503).json({ error: 'Test checkout is unavailable.' });
 
-  const origin = 'https://' + previewHost;
-  if (req.headers.origin !== origin) return res.status(403).json({ error: 'Use the preview site to start checkout.' });
+  const origin = req.headers.origin;
+  const allowedOrigins = [previewHost, branchHost]
+    .filter((host) => vercelHost.test(host))
+    .map((host) => 'https://' + host);
+  if (!allowedOrigins.includes(origin)) {
+    return res.status(403).json({ error: 'Use the preview site to start checkout.' });
+  }
   const authorization = req.headers.authorization;
   if (!/^Bearer [^\s]+$/.test(authorization ?? '')) return res.status(401).json({ error: 'Sign in again.' });
 
@@ -122,6 +129,12 @@ module.exports = async function testCheckout(req, res) {
       body,
       signal: AbortSignal.timeout(10000),
     });
+    if (session.status === 400 || session.status === 409) {
+      const failure = await session.json();
+      if (failure.error?.type === 'idempotency_error') {
+        return res.status(409).json({ error: 'Reopen checkout from the preview link you originally used.' });
+      }
+    }
     if (!session.ok) return res.status(502).json({ error: 'Could not start Stripe test checkout.' });
     const checkout = await session.json();
     if (checkout.livemode !== false || typeof checkout.url !== 'string'
