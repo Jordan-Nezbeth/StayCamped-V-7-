@@ -1,6 +1,8 @@
 import { supabase } from './loadListings.js';
+import { bindSignOut } from './portal-session.js';
 
 const status = document.querySelector('#guest-status');
+bindSignOut(status);
 const requests = document.querySelector('#guest-requests');
 const signIn = document.querySelector('#guest-sign-in');
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });

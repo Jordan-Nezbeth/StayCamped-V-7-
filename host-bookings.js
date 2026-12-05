@@ -1,7 +1,9 @@
 import { supabase } from './loadListings.js';
+import { bindSignOut } from './portal-session.js';
 
 const form = document.querySelector('#sign-in');
 const message = document.querySelector('#booking-message');
+bindSignOut(message);
 const requests = document.querySelector('#requests');
 const campers = document.querySelector('#host-campers');
 const camperStatus = document.querySelector('#camper-status');

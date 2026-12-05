@@ -1,71 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Host Portal | StayCamped</title>
-  <link rel="stylesheet" href="style.css" />
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background-color: #1a1a1a;
-      color: #fff;
-      margin: 0;
-    }
-    header {
-      background: #262626;
-      padding: 1rem 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    header img {
-      height: 50px;
-    }
-    nav a {
-      color: #ffa500;
-      margin-left: 1.5rem;
-      text-decoration: none;
-      font-weight: bold;
-    }
-    .dashboard {
-      max-width: 1000px;
-      margin: 2rem auto;
-      padding: 1rem;
-      background: #2a2a2a;
-      border-radius: 8px;
-    }
-    h2 {
-      color: #ffa500;
-    }
-    .section {
-      margin-top: 2rem;
-    }
-    .card {
-      background: #333;
-      padding: 1rem;
-      border-radius: 5px;
-      margin-bottom: 1rem;
-    }
-    .btn {
-      background: #ffa500;
-      color: #1a1a1a;
-      padding: 0.5rem 1.5rem;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      margin-top: 0.5rem;
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Host dashboard | Stay Camped</title>
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
-  <header>
-    <a href="index.html"><img src="logo.png" alt="StayCamped Logo" /></a>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="Stay Camped home">Stay<span>Camped</span></a>
+    <nav aria-label="Main navigation">
+      <a href="host-listing-form.html">List a camper</a>
+      <button id="portal-sign-out" class="account-link" type="button" hidden>Sign out</button>
+    </nav>
   </header>
-  <main class="dashboard">
-    <h1>Host booking requests</h1>
-    <p><a href="host-listing-form.html">List a camper</a></p>
-    <form id="sign-in" hidden>
+  <main class="wrap dashboard-page">
+    <h1>Host dashboard</h1>
+    <form id="sign-in" class="booking-card dashboard-sign-in" hidden>
       <label for="host-email">Email</label>
       <input id="host-email" name="email" type="email" required autocomplete="email">
       <label for="host-password">Password</label>
@@ -74,13 +25,14 @@
       <p><a href="owner-signup.html">Create a host account</a></p>
       <p><a href="reset-password.html">Forgot password?</a></p>
     </form>
-    <section id="host-campers" aria-labelledby="host-campers-title" hidden>
+    <section class="booking-card" id="host-campers" aria-labelledby="host-campers-title" hidden>
       <h2 id="host-campers-title">Your campers</h2>
       <p id="camper-status" role="status"></p>
       <ul id="camper-list"></ul>
     </section>
+    <h2 id="requests-title">Booking requests</h2>
     <p id="booking-message" role="status">Loading booking requests…</p>
-    <section id="requests" aria-label="Booking requests"></section>
+    <section id="requests" aria-labelledby="requests-title"></section>
   </main>
   <script type="module" src="./host-bookings.js"></script>
 </body>
