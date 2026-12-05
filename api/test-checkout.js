@@ -15,7 +15,7 @@ module.exports = async function testCheckout(req, res) {
     && /^\d{1,6}$/.test(configuredFee) && fee > 0
     && /^[a-z0-9-]+\.vercel\.app$/.test(previewHost);
 
-  if (req.method === 'GET') return res.status(200).json({ enabled });
+  if (req.method === 'GET') return res.status(200).json(enabled ? { enabled, feeCents: fee } : { enabled });
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method unavailable.' });
@@ -84,6 +84,10 @@ module.exports = async function testCheckout(req, res) {
         || !Number.isSafeInteger(delivery) || delivery < 0 || !Number.isSafeInteger(total)
         || total < 50 || total > 99_999_999) {
       return res.status(422).json({ error: 'The booking price could not be verified.' });
+    }
+
+    if (req.body?.expectedTotalCents !== total || req.body?.expectedFeeCents !== fee) {
+      return res.status(409).json({ error: 'The test quote changed. Refresh and review it before checkout.' });
     }
 
     const body = new URLSearchParams({

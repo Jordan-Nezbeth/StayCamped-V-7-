@@ -4,6 +4,7 @@ const status = document.querySelector('#guest-status');
 const requests = document.querySelector('#guest-requests');
 const signIn = document.querySelector('#guest-sign-in');
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+let checkoutConfig;
 
 const bookingLabels = {
   pending: 'Waiting for host review',
@@ -57,10 +58,18 @@ async function verifyTestCheckout(session) {
   }
 }
 
-async function addTestCheckout(card, booking) {
+async function addTestCheckout(card, booking, subtotalCents) {
   try {
-    const response = await fetch('/api/test-checkout');
-    if (!response.ok || !(await response.json()).enabled) return;
+    checkoutConfig ??= fetch('/api/test-checkout').then(response => response.ok ? response.json() : null);
+    const config = await checkoutConfig;
+    if (!config?.enabled || !Number.isSafeInteger(config.feeCents) || config.feeCents <= 0) return;
+
+    const totalCents = subtotalCents + config.feeCents;
+    const fee = document.createElement('p');
+    fee.textContent = 'Stay Camped test booking fee: ' + dollars.format(config.feeCents / 100);
+    const total = document.createElement('p');
+    total.textContent = 'Test checkout total: ' + dollars.format(totalCents / 100) + '. No real charge.';
+    card.append(fee, total);
 
     const button = document.createElement('button');
     button.className = 'btn';
@@ -77,9 +86,18 @@ async function addTestCheckout(card, booking) {
             'Content-Type': 'application/json',
             Authorization: 'Bearer ' + session.access_token,
           },
-          body: JSON.stringify({ bookingId: booking.id }),
+          body: JSON.stringify({
+            bookingId: booking.id,
+            expectedFeeCents: config.feeCents,
+            expectedTotalCents: totalCents,
+          }),
         });
         const data = await checkout.json();
+        if (checkout.status === 409) {
+          status.textContent = data.error;
+          button.disabled = false;
+          return;
+        }
         if (!checkout.ok) throw new Error(data.error);
         window.location.assign(data.url);
       } catch {
@@ -118,7 +136,7 @@ function renderRequest(booking) {
       + ' · Subtotal before taxes, fees, or deposit '
       + dollars.format((camperCents + booking.delivery_setup_cents) / 100);
     card.append(quote);
-    void addTestCheckout(card, booking);
+    void addTestCheckout(card, booking, camperCents + booking.delivery_setup_cents);
   }
   if (booking.status === 'pending') {
     const withdraw = document.createElement('button');
