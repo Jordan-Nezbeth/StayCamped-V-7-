@@ -79,56 +79,23 @@
   </header>
 
   <main class="form-section">
-    <h1>Book Your Stay</h1>
-    <p>You're one step closer to your perfect camping getaway!</p>
-    <form id="guestForm">
-      <label for="name">Full Name *</label>
-      <input type="text" id="name" name="name" required />
-
-      <label for="email">Email Address *</label>
-      <input type="email" id="email" name="email" required />
-
-      <label for="phone">Phone Number *</label>
-      <input type="tel" id="phone" name="phone" required />
-
-      <label for="campground">Preferred Campground *</label>
-      <select id="campground" name="campground" required>
-        <option value="">Select a campground</option>
-        <option value="Red River RV Park">Red River RV Park</option>
-        <option value="Smoky Mountain Hideaway">Smoky Mountain Hideaway</option>
-        <option value="Lake Cumberland Shores">Lake Cumberland Shores</option>
-      </select>
-
-      <label for="arrival">Arrival Date *</label>
-      <input type="date" id="arrival" name="arrival" required />
-
-      <label for="departure">Departure Date *</label>
-      <input type="date" id="departure" name="departure" required />
-
-      <label for="camper">Camper Size Preference (optional)</label>
-      <input type="text" id="camper" name="camper" placeholder="Example: Bunkhouse, Couples, Fifth Wheel..." />
-
-      <label for="message">Special Requests / Notes</label>
-      <textarea id="message" name="message" rows="4" placeholder="Let us know anything important..."></textarea>
-
-      <input type="submit" value="Let's Go Camping!">
+    <h1>Create your guest account</h1>
+    <p>Create an account to request a camper and track your stay.</p>
+    <form id="account-signup" data-next="book-a-stay.html">
+      <label for="signup-email">Email address</label>
+      <input type="email" id="signup-email" name="email" autocomplete="email" required>
+      <label for="signup-password">Password</label>
+      <input type="password" id="signup-password" name="password" minlength="8" autocomplete="new-password" required>
+      <button type="submit">Create account</button>
+      <p id="signup-status" role="status"></p>
+      <p><a href="book-a-stay.html">Already have an account? Sign in to book</a></p>
     </form>
-
-    <div class="success-message" id="successMessage">
-      🎉 You’re officially on your way to the outdoors — we’ll be in touch soon!
-    </div>
   </main>
 
   <footer>
     <p>© 2025 StayCamped • Secure • Trusted • Support</p>
   </footer>
 
-  <script>
-    document.getElementById("guestForm").addEventListener("submit", function(e) {
-      e.preventDefault();
-      document.getElementById("successMessage").style.display = "block";
-      this.reset();
-    });
-  </script>
+  <script type="module" src="./account-signup.js"></script>
 </body>
 </html>

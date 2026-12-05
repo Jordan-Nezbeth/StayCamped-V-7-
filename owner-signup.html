@@ -73,52 +73,20 @@
   <img src="Untitled design.png" alt="StayCamped Logo" />
 </a>
 
-      <h1>Become a Host</h1>
-      <p>Turn your RV into income — list your camper and start earning!</p>
+      <h1>Create your host account</h1>
+    <p>Create an account to publish your camper and manage booking requests.</p>
     </header>
 
-    <form id="hostForm">
-      <label for="ownerName">Your Full Name</label>
-      <input type="text" id="ownerName" name="ownerName" required />
-
-      <label for="email">Your Email</label>
-      <input type="email" id="email" name="email" required />
-
-      <label for="phone">Phone Number</label>
-      <input type="tel" id="phone" name="phone" required />
-
-      <label for="camperName">Camper Name or Model</label>
-      <input type="text" id="camperName" name="camperName" required />
-
-      <label for="campground">Select Campground</label>
-      <select id="campground" name="campground" required>
-        <option value="">Choose One</option>
-        <option value="Red River Gorge RV Park">Red River Gorge RV Park</option>
-        <option value="Natural Bridge Campground">Natural Bridge Campground</option>
-        <option value="Daniel Boone RV Sites">Daniel Boone RV Sites</option>
-      </select>
-
-      <label for="siteNumber">Site # or Setup Notes</label>
-      <input type="text" id="siteNumber" name="siteNumber" required />
-
-      <label for="instructions">Special Setup Instructions</label>
-      <textarea id="instructions" name="instructions" rows="4"></textarea>
-
-      <button type="submit">Submit Listing</button>
-      <div class="success-message" id="successMsg" style="display:none;">
-        🚐 You're officially on your way to hosting!
-      </div>
+    <form id="account-signup" data-next="host-portal.html">
+      <label for="signup-email">Email address</label>
+      <input type="email" id="signup-email" name="email" autocomplete="email" required>
+      <label for="signup-password">Password</label>
+      <input type="password" id="signup-password" name="password" minlength="8" autocomplete="new-password" required>
+      <button type="submit">Create account</button>
+      <p id="signup-status" role="status"></p>
+      <p><a href="host-portal.html">Already have an account? Sign in to host</a></p>
     </form>
 
-    <script>
-      const form = document.getElementById('hostForm');
-      const successMsg = document.getElementById('successMsg');
-
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        form.reset();
-        successMsg.style.display = 'block';
-      });
-    </script>
+    <script type="module" src="./account-signup.js"></script>
   </body>
 </html>
