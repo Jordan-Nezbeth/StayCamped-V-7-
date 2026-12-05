@@ -3,6 +3,9 @@ import { supabase } from './loadListings.js';
 const form = document.querySelector('#sign-in');
 const message = document.querySelector('#booking-message');
 const requests = document.querySelector('#requests');
+const campers = document.querySelector('#host-campers');
+const camperStatus = document.querySelector('#camper-status');
+const camperList = document.querySelector('#camper-list');
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -18,19 +21,24 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   form.reset();
-  await loadRequests();
+  await loadDashboard();
 });
 
-async function loadRequests() {
+async function loadDashboard() {
   const { data: { session } } = await supabase.auth.getSession();
   form.hidden = Boolean(session);
   if (!session) {
     message.textContent = 'Sign in to see booking requests for your campers.';
     return;
   }
+  campers.hidden = false;
+  await Promise.all([loadRequests(session.user.id), loadCampers()]);
+}
+
+async function loadRequests(userId) {
   const { data, error } = await supabase.from('booking_requests')
     .select('id,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents')
-    .eq('owner_id', session.user.id)
+    .eq('owner_id', userId)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -111,11 +119,52 @@ function renderRequest(booking) {
         actions.forEach(action => { action.disabled = false; });
         return;
       }
-      await loadRequests();
+      await loadDashboard();
     });
     card.append(button);
   }
   return card;
 }
 
-await loadRequests();
+async function loadCampers() {
+  const { data, error } = await supabase.rpc('host_marketplace_campers');
+  if (error) {
+    camperStatus.textContent = 'Unable to load your campers.';
+    return;
+  }
+  camperStatus.textContent = data.length ? '' : 'You haven’t published a camper.';
+  camperList.replaceChildren(...data.map(renderCamper));
+}
+
+function renderCamper(camper) {
+  const item = document.createElement('li');
+  const label = document.createElement('span');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn';
+  function refresh() {
+    label.textContent = camper.title + (camper.paused ? ' · Paused ' : ' · Accepting requests ');
+    button.textContent = camper.paused ? 'Resume requests' : 'Pause requests';
+  }
+  refresh();
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      const { data, error } = await supabase.rpc('set_marketplace_camper_paused', {
+        p_listing: camper.id, p_paused: !camper.paused,
+      });
+      if (error) throw error;
+      camper.paused = data;
+      refresh();
+      camperStatus.textContent = data ? 'New requests paused.' : 'New requests resumed.';
+    } catch {
+      camperStatus.textContent = 'Unable to update the listing. Please retry.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+  item.append(label, button);
+  return item;
+}
+
+await loadDashboard();
