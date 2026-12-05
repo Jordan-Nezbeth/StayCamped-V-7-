@@ -3,6 +3,7 @@ import { supabase } from './loadListings.js';
 const signIn = document.querySelector('#renter-sign-in');
 const bookingForm = document.querySelector('#request-stay');
 const status = document.querySelector('#stay-status');
+const browse = document.querySelector('#browse-campers');
 const estimate = document.querySelector('#stay-estimate');
 const nightlyRates = new Map();
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -77,14 +78,21 @@ bookingForm.addEventListener('submit', async (event) => {
 async function loadCampers() {
   const { data: { session } } = await supabase.auth.getSession();
   signIn.hidden = Boolean(session);
-  if (!session) {
-    status.textContent = 'Sign in to request a stay.';
-    return;
-  }
-
   const { data, error } = await supabase.rpc('marketplace_campers');
   if (error) {
     status.textContent = 'Camper listings are temporarily unavailable.';
+    return;
+  }
+
+  browse.hidden = Boolean(session) || data.length === 0;
+  if (!session) {
+    browse.replaceChildren(...data.map(camper => {
+      const item = document.createElement('li');
+      item.textContent = [camper.title, camper.location, dollars.format(camper.price_per_night) + ' per night']
+        .filter(Boolean).join(' · ');
+      return item;
+    }));
+    status.textContent = data.length ? 'Sign in to request a stay.' : 'No campers are listed right now.';
     return;
   }
 
