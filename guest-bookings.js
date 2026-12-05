@@ -20,7 +20,7 @@ try {
     status.textContent = 'Sign in to view your booking requests.';
   } else {
     const { data, error } = await supabase.from('booking_requests')
-      .select('check_in,check_out,nightly_price,status')
+      .select('check_in,check_out,nightly_price,status,campground,campsite,setup_window')
       .eq('renter_id', session.user.id)
       .order('created_at', { ascending: false });
     if (error) throw error;
@@ -40,5 +40,13 @@ function renderRequest(booking) {
   const detail = document.createElement('p');
   detail.textContent = bookingLabels[booking.status] + ' · ' + dollars.format(booking.nightly_price) + ' per night';
   card.append(title, detail);
+  if (booking.campground) {
+    const delivery = document.createElement('p');
+    const site = booking.campground + ' · Site ' + booking.campsite;
+    delivery.textContent = booking.setup_window
+      ? site + ' · Setup window: ' + booking.setup_window
+      : site;
+    card.append(delivery);
+  }
   return card;
 }

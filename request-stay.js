@@ -54,10 +54,13 @@ bookingForm.addEventListener('submit', async (event) => {
   const button = bookingForm.querySelector('button');
   button.disabled = true;
   try {
-    const { error } = await supabase.rpc('request_booking', {
+    const { campground, campsite } = bookingForm.elements;
+    const { error } = await supabase.rpc('request_campsite_booking', {
       p_listing: camper.value,
       p_check_in: arrival.value,
       p_check_out: departure.value,
+      p_campground: campground.value.trim(),
+      p_campsite: campsite.value.trim(),
     });
     if (error) throw error;
     status.textContent = 'Your request is on file for the host to review.';
