@@ -28,7 +28,11 @@ module.exports = async function testCheckout(req, res) {
   if (!/^Bearer [^\s]+$/.test(authorization ?? '')) return res.status(401).json({ error: 'Sign in again.' });
 
   const bookingId = req.body?.bookingId;
-  if (typeof bookingId !== 'string' || !uuid.test(bookingId)) {
+  const sessionId = req.body?.sessionId;
+  if (sessionId !== undefined && (typeof sessionId !== 'string' || !/^cs_test_[a-zA-Z0-9_]{1,200}$/.test(sessionId))) {
+    return res.status(400).json({ error: 'Choose a valid test checkout session.' });
+  }
+  if (sessionId === undefined && (typeof bookingId !== 'string' || !uuid.test(bookingId))) {
     return res.status(400).json({ error: 'Choose a booking.' });
   }
 
@@ -38,6 +42,26 @@ module.exports = async function testCheckout(req, res) {
     if (!auth.ok) return res.status(401).json({ error: 'Sign in again.' });
     const user = await auth.json();
     if (!uuid.test(user.id ?? '') || user.is_anonymous) return res.status(401).json({ error: 'Use a guest account.' });
+
+    if (sessionId !== undefined) {
+      const result = await fetch(stripeSessions + '/' + encodeURIComponent(sessionId), {
+        headers: { Authorization: 'Bearer ' + stripeKey },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (result.status === 404) return res.status(404).json({ error: 'Test checkout session not found.' });
+      if (!result.ok) return res.status(502).json({ error: 'Could not verify test checkout.' });
+      const checkout = await result.json();
+      if (checkout.id !== sessionId || checkout.livemode !== false
+          || checkout.metadata?.renter_id !== user.id
+          || !uuid.test(checkout.client_reference_id ?? '')
+          || checkout.metadata?.booking_id !== checkout.client_reference_id) {
+        return res.status(404).json({ error: 'Test checkout session not found.' });
+      }
+      const paid = checkout.status === 'complete' && checkout.payment_status === 'paid'
+        && checkout.currency === 'usd' && Number.isSafeInteger(checkout.amount_total)
+        && checkout.amount_total > 0;
+      return res.status(200).json({ paid, ...(paid && { amountCents: checkout.amount_total }) });
+    }
 
     const query = new URLSearchParams({
       select: 'check_in,check_out,nightly_price,delivery_setup_cents',
@@ -65,10 +89,11 @@ module.exports = async function testCheckout(req, res) {
     const body = new URLSearchParams({
       mode: 'payment',
       'payment_method_types[0]': 'card',
-      success_url: origin + '/guest-portal.html?test_checkout=returned',
+      success_url: origin + '/guest-portal.html?test_checkout={CHECKOUT_SESSION_ID}',
       cancel_url: origin + '/guest-portal.html',
       client_reference_id: bookingId,
       'metadata[booking_id]': bookingId,
+      'metadata[renter_id]': user.id,
     });
     const items = [
       ['Camper rental', nightly, nights],
@@ -87,7 +112,7 @@ module.exports = async function testCheckout(req, res) {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + stripeKey,
-        'Idempotency-Key': 'staycamped-preview-' + previewHost + '-' + bookingId,
+        'Idempotency-Key': 'staycamped-preview-v2-' + previewHost + '-' + bookingId,
       },
       body,
       signal: AbortSignal.timeout(10000),

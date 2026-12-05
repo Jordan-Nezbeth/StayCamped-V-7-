@@ -28,9 +28,33 @@ try {
 
     status.textContent = data.length ? '' : 'You haven’t requested a stay yet.';
     requests.replaceChildren(...data.map(renderRequest));
+    await verifyTestCheckout(session);
   }
 } catch {
   status.textContent = 'Unable to load your stays. Refresh the page to try again.';
+}
+
+async function verifyTestCheckout(session) {
+  const sessionId = new URLSearchParams(window.location.search).get('test_checkout');
+  if (!sessionId) return;
+
+  try {
+    const response = await fetch('/api/test-checkout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + session.access_token,
+      },
+      body: JSON.stringify({ sessionId }),
+    });
+    if (!response.ok) throw new Error('Test checkout verification failed');
+    const result = await response.json();
+    status.textContent = result.paid
+      ? 'Stripe verified a test payment of ' + dollars.format(result.amountCents / 100) + '. No real charge was made.'
+      : 'Stripe has not confirmed a test payment for this session.';
+  } catch {
+    status.textContent = 'Unable to verify the test payment. Refresh to try again.';
+  }
 }
 
 async function addTestCheckout(card, booking) {
