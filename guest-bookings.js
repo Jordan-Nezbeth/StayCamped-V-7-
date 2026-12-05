@@ -33,6 +33,42 @@ try {
   status.textContent = 'Unable to load your stays. Refresh the page to try again.';
 }
 
+async function addTestCheckout(card, booking) {
+  try {
+    const response = await fetch('/api/test-checkout');
+    if (!response.ok || !(await response.json()).enabled) return;
+
+    const button = document.createElement('button');
+    button.className = 'btn';
+    button.type = 'button';
+    button.textContent = 'Open Stripe test checkout';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error('Sign in again to open test checkout.');
+        const checkout = await fetch('/api/test-checkout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + session.access_token,
+          },
+          body: JSON.stringify({ bookingId: booking.id }),
+        });
+        const data = await checkout.json();
+        if (!checkout.ok) throw new Error(data.error);
+        window.location.assign(data.url);
+      } catch {
+        status.textContent = 'Unable to open test checkout. Refresh your booking and try again.';
+        button.disabled = false;
+      }
+    });
+    card.append(button);
+  } catch {
+    // A booking still displays when the preview checkout is unavailable.
+  }
+}
+
 function renderRequest(booking) {
   const card = document.createElement('article');
   card.className = 'card';
@@ -58,6 +94,7 @@ function renderRequest(booking) {
       + ' · Subtotal before taxes, fees, or deposit '
       + dollars.format((camperCents + booking.delivery_setup_cents) / 100);
     card.append(quote);
+    void addTestCheckout(card, booking);
   }
   if (booking.status === 'pending') {
     const withdraw = document.createElement('button');
