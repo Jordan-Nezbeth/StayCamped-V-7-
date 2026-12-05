@@ -8,6 +8,11 @@ const estimate = document.querySelector('#stay-estimate');
 const nightlyRates = new Map();
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
+const destination = new URLSearchParams(window.location.search).get('campground');
+if (destination === 'paintsville-lake') {
+  bookingForm.elements.campground.value = 'Paintsville Lake State Park';
+}
+
 signIn.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = signIn.querySelector('button');
