@@ -21,7 +21,7 @@ try {
     status.textContent = 'Sign in to view your booking requests.';
   } else {
     const { data, error } = await supabase.from('booking_requests')
-      .select('id,check_in,check_out,nightly_price,status,campground,campsite,setup_window')
+      .select('id,check_in,check_out,nightly_price,status,campground,campsite,setup_window,delivery_setup_cents')
       .eq('renter_id', session.user.id)
       .order('created_at', { ascending: false });
     if (error) throw error;
@@ -48,6 +48,16 @@ function renderRequest(booking) {
       ? site + ' · Setup window: ' + booking.setup_window
       : site;
     card.append(delivery);
+  }
+  if (booking.status === 'accepted' && booking.delivery_setup_cents !== null) {
+    const nights = (Date.parse(booking.check_out) - Date.parse(booking.check_in)) / 86_400_000;
+    const camperCents = nights * Math.round(Number(booking.nightly_price) * 100);
+    const quote = document.createElement('p');
+    quote.textContent = 'Camper rental ' + dollars.format(camperCents / 100)
+      + ' · Delivery and setup ' + dollars.format(booking.delivery_setup_cents / 100)
+      + ' · Subtotal before taxes, fees, or deposit '
+      + dollars.format((camperCents + booking.delivery_setup_cents) / 100);
+    card.append(quote);
   }
   if (booking.status === 'pending') {
     const withdraw = document.createElement('button');

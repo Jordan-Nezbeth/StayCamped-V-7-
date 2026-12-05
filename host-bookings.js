@@ -29,7 +29,7 @@ async function loadRequests() {
     return;
   }
   const { data, error } = await supabase.from('booking_requests')
-    .select('id,check_in,check_out,status,campground,campsite,setup_window')
+    .select('id,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents')
     .eq('owner_id', session.user.id)
     .order('created_at', { ascending: false });
 
@@ -56,17 +56,33 @@ function renderRequest(booking) {
     const confirmed = document.createElement('p');
     confirmed.textContent = 'Confirmed setup window: ' + booking.setup_window;
     card.append(confirmed);
+    if (booking.delivery_setup_cents !== null) {
+      const amount = document.createElement('p');
+      amount.textContent = 'Delivery and setup: ' + new Intl.NumberFormat('en-US', {
+        style: 'currency', currency: 'USD',
+      }).format(booking.delivery_setup_cents / 100);
+      card.append(amount);
+    }
   }
   if (booking.status !== 'pending') return card;
 
   const setupWindow = document.createElement('input');
+  const deliveryCharge = document.createElement('input');
   if (booking.campground) {
     const label = document.createElement('label');
     label.textContent = 'Delivery and setup window (local time)';
     setupWindow.placeholder = 'Example: 3–5 p.m. on check-in day';
     setupWindow.maxLength = 160;
     label.append(setupWindow);
-    card.append(label);
+    const chargeLabel = document.createElement('label');
+    chargeLabel.textContent = 'Delivery and setup charge (USD, enter 0 if included)';
+    deliveryCharge.type = 'number';
+    deliveryCharge.min = '0';
+    deliveryCharge.max = '10000';
+    deliveryCharge.step = '0.01';
+    deliveryCharge.required = true;
+    chargeLabel.append(deliveryCharge);
+    card.append(label, chargeLabel);
   }
 
   for (const [label, accept] of [[booking.campground ? 'Confirm delivery and setup' : 'Accept', true], ['Decline', false]]) {
@@ -80,11 +96,14 @@ function renderRequest(booking) {
         setupWindow.focus();
         return;
       }
+      if (confirmSetup && !deliveryCharge.reportValidity()) return;
       const actions = card.querySelectorAll('button');
       actions.forEach(action => { action.disabled = true; });
       const { error } = confirmSetup
-        ? await supabase.rpc('confirm_campsite_setup', {
-          p_booking: booking.id, p_window: setupWindow.value.trim(),
+        ? await supabase.rpc('confirm_setup_with_quote', {
+          p_booking: booking.id,
+          p_window: setupWindow.value.trim(),
+          p_delivery_setup_cents: Math.round(deliveryCharge.valueAsNumber * 100),
         })
         : await supabase.rpc('decide_booking', { p_booking: booking.id, p_accept: accept });
       if (error) {
