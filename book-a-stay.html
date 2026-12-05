@@ -100,26 +100,30 @@
       <p><strong>Pro Tip:</strong> Open these in a new tab so you can come back here to complete your camper booking!</p>
     </div>
 
-    <div class="optional-section">
-      <h2>📍 Step 1.5: Tell Us Your Site</h2>
-      <label for="site-location">Optional: Enter the name or link to the campground where you'd like your camper delivered:</label>
-      <textarea id="site-location" placeholder="Example: Green River Lake State Park, Site 34 OR paste a booking link..."></textarea>
-      <label for="pickup-option">Or select if you want to pick up the camper yourself:</label>
-      <select id="pickup-option">
-        <option value="">-- Select Option --</option>
-        <option value="pickup">I will pick up the camper myself</option>
-        <option value="delivery">Please deliver to my site above</option>
-      </select>
-    </div>
-
-    <div class="camper-booking-section">
-      <h2>🚐 Step 2: Book Your Camper</h2>
-      <p>Browse featured campers available to book at your chosen location:</p>
-      <!-- Camper listings will be dynamically loaded here -->
-      <div id="camper-listings">Loading featured listings...</div>
-    </div>
+    <section class="camper-booking-section">
+      <h2>Request a camper</h2>
+      <p>Choose a camper and your stay dates. The host reviews your request before the stay is confirmed.</p>
+      <p><a href="guest-portal.html">View your booking requests</a></p>
+      <form id="renter-sign-in" hidden>
+        <label for="renter-email">Email</label>
+        <input id="renter-email" name="email" type="email" autocomplete="email" required>
+        <label for="renter-password">Password</label>
+        <input id="renter-password" name="password" type="password" autocomplete="current-password" required>
+        <button>Sign in</button>
+      </form>
+      <form id="request-stay" hidden>
+        <label for="camper">Camper</label>
+        <select id="camper" name="camper" required></select>
+        <label for="arrival">Check-in</label>
+        <input id="arrival" name="arrival" type="date" required>
+        <label for="departure">Check-out</label>
+        <input id="departure" name="departure" type="date" required>
+        <button>Request stay</button>
+      </form>
+      <p id="stay-status" role="status">Loading campers…</p>
+    </section>
   </div>
 
-  <script src="scripts/loadListings.js"></script>
+  <script type="module" src="./request-stay.js"></script>
 </body>
 </html>

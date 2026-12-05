@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StayCamped Portal</title>
+  <title>Your Stays | StayCamped</title>
   <link rel="stylesheet" href="style.css" />
   <style>
     body {
@@ -64,69 +64,14 @@
 <body>
   <header>
     <a href="index.html"><img src="logo.png" alt="StayCamped Logo" /></a>
-    <nav>
-      <a href="#">Dashboard</a>
-      <a href="#">Messages</a>
-      <a href="#">Bookings</a>
-      <a href="#">My Listings</a>
-      <a href="#">Logout</a>
-    </nav>
+    <nav><a href="book-a-stay.html">Find a camper</a></nav>
   </header>
-
-  <div class="dashboard">
-    <h2>Welcome, [User Name]!</h2>
-
-    <div class="section">
-      <h3>Quick Stats</h3>
-      <div class="card">
-        <p><strong>Active Listings:</strong> 3</p>
-        <p><strong>Pending Bookings:</strong> 2</p>
-        <p><strong>Total Earnings:</strong> $5,412.00</p>
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>Recent Booking Requests</h3>
-      <div class="card">
-        <h3>Red River Gorge - Camper #1</h3>
-        <p>Requested for: Aug 10 - Aug 12</p>
-        <button class="btn">Approve</button>
-        <button class="btn">Decline</button>
-      </div>
-      <div class="card">
-        <h3>Lake Cumberland Retreat</h3>
-        <p>Requested for: Aug 15 - Aug 17</p>
-        <button class="btn">Approve</button>
-        <button class="btn">Decline</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>Your Campers</h3>
-      <div class="card">
-        <h3>2021 Jayco Bunkhouse</h3>
-        <p>Location: Yatesville Lake</p>
-        <p>Price: $129/night</p>
-        <button class="btn">Edit Listing</button>
-      </div>
-      <div class="card">
-        <h3>2020 Forest River Wildwood</h3>
-        <p>Location: Cave Run Lake</p>
-        <p>Price: $109/night</p>
-        <button class="btn">Edit Listing</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>Platform Tools</h3>
-      <ul>
-        <li>✅ Stripe Payout Status</li>
-        <li>📩 Support Messages</li>
-        <li>📆 Booking Calendar</li>
-        <li>📢 Marketing Boost Tools</li>
-        <li>📊 Listing Performance</li>
-      </ul>
-    </div>
-  </div>
+  <main class="dashboard">
+    <h1>Your stays</h1>
+    <p id="guest-status" role="status">Loading your booking requests…</p>
+    <p id="guest-sign-in" hidden><a href="book-a-stay.html">Sign in to StayCamped</a></p>
+    <section id="guest-requests" aria-label="Your booking requests"></section>
+  </main>
+  <script type="module" src="./guest-bookings.js"></script>
 </body>
 </html>

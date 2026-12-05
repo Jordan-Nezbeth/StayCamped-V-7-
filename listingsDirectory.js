@@ -1,38 +1,44 @@
-// scripts/listingsDirectory.js
 import { loadListings } from './loadListings.js';
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const container = document.getElementById('listing-container');
+const container = document.querySelector('#listing-container, #camper-listings');
+container.setAttribute('aria-live', 'polite');
 
-  if (!container) {
-    console.error('❌ Missing #listing-container in the HTML');
-    return;
-  }
-
-  container.textContent = 'Loading…';
-
+try {
   const listings = await loadListings();
+  if (listings.length === 0) {
+    container.textContent = 'No campers are listed right now.';
+  } else {
+    container.replaceChildren(...listings.map(renderListing));
+  }
+} catch {
+  container.textContent = 'Camper listings are temporarily unavailable. Please try again shortly.';
+}
 
-  if (!listings || listings.length === 0) {
-    container.textContent = 'No campers found (make sure status = "approved").';
-    return;
+function renderListing(listing) {
+  const card = document.createElement('article');
+  card.className = 'listing-card';
+  card.style.cssText = 'background:#2a2a2a;border-radius:10px;padding:12px;width:min(100%,320px);margin:10px 0;box-sizing:border-box;';
+  const title = document.createElement('h3');
+  title.textContent = listing.camper_model || 'Camper';
+
+  if (listing.image_url) {
+    try {
+      const url = new URL(listing.image_url, document.baseURI);
+      if (url.protocol === 'https:' || url.protocol === 'http:') {
+        const image = document.createElement('img');
+        image.src = url.href;
+        image.alt = title.textContent;
+        image.loading = 'lazy';
+        image.style.cssText = 'width:100%;height:200px;object-fit:cover;border-radius:8px;';
+        card.append(image);
+      }
+    } catch {
+      // The listing can still be displayed without its image.
+    }
   }
 
-  // Clear loading text
-  container.textContent = '';
-
-  listings.forEach((l) => {
-    const card = document.createElement('div');
-    card.className = 'listing-card';
-    card.style.cssText = 'background:#2a2a2a;border-radius:10px;padding:12px;width:320px;margin:10px;';
-    card.innerHTML = `
-      <img src="${l.image_url || ''}" alt="${l.camper_model || 'Camper'}"
-           style="width:100%;height:200px;object-fit:cover;border-radius:8px;margin-bottom:8px;background:#111;" />
-      <h3 style="margin:6px 0;color:#ffa500;">${l.camper_model || 'Camper'}</h3>
-      <div style="opacity:.9;">
-        ${(l.campground || '')} ${l.site_number ? '– Site ' + l.site_number : ''}
-      </div>
-    `;
-    container.appendChild(card);
-  });
-});
+  const location = document.createElement('p');
+  location.textContent = [listing.campground, listing.site_number ? 'Site ' + listing.site_number : ''].filter(Boolean).join(' · ');
+  card.append(title, location);
+  return card;
+}
