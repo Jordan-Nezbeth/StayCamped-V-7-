@@ -1,5 +1,6 @@
 import { supabase } from './loadListings.js';
 import { bindSignOut } from './portal-session.js';
+import { addCancellationRequest } from './booking-cancellation.js';
 
 const status = document.querySelector('#guest-status');
 bindSignOut(status);
@@ -24,7 +25,7 @@ try {
     status.textContent = 'Sign in to view your booking requests.';
   } else {
     const { data, error } = await supabase.from('booking_requests')
-      .select('id,check_in,check_out,nightly_price,status,campground,campsite,setup_window,delivery_setup_cents')
+      .select('id,check_in,check_out,nightly_price,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by')
       .eq('renter_id', session.user.id)
       .order('created_at', { ascending: false });
     if (error) throw error;
@@ -129,6 +130,7 @@ function renderRequest(booking) {
       : site;
     card.append(delivery);
   }
+  const checkoutControls = document.createElement('div');
   if (booking.status === 'accepted' && booking.delivery_setup_cents !== null) {
     const nights = (Date.parse(booking.check_out) - Date.parse(booking.check_in)) / 86_400_000;
     const camperCents = nights * Math.round(Number(booking.nightly_price) * 100);
@@ -138,8 +140,12 @@ function renderRequest(booking) {
       + ' · Subtotal before taxes, fees, or deposit '
       + dollars.format((camperCents + booking.delivery_setup_cents) / 100);
     card.append(quote);
-    void addTestCheckout(card, booking, camperCents + booking.delivery_setup_cents);
+    if (!booking.cancellation_requested_by) {
+      card.append(checkoutControls);
+      void addTestCheckout(checkoutControls, booking, camperCents + booking.delivery_setup_cents);
+    }
   }
+  addCancellationRequest(card, booking, () => checkoutControls.remove());
   if (booking.status === 'pending') {
     const withdraw = document.createElement('button');
     withdraw.type = 'button';

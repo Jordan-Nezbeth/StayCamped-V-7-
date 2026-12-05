@@ -69,6 +69,7 @@ module.exports = async function testCheckout(req, res) {
       renter_id: 'eq.' + user.id,
       status: 'eq.accepted',
       setup_window: 'not.is.null',
+      cancellation_requested_at: 'is.null',
       delivery_setup_cents: 'not.is.null',
     });
     const lookup = await fetch(supabase + '/rest/v1/booking_requests?' + query, { headers, signal: AbortSignal.timeout(8000) });

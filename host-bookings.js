@@ -1,5 +1,6 @@
 import { supabase } from './loadListings.js';
 import { bindSignOut } from './portal-session.js';
+import { addCancellationRequest } from './booking-cancellation.js';
 
 const form = document.querySelector('#sign-in');
 const message = document.querySelector('#booking-message');
@@ -39,7 +40,7 @@ async function loadDashboard() {
 
 async function loadRequests(userId) {
   const { data, error } = await supabase.from('booking_requests')
-    .select('id,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents')
+    .select('id,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by')
     .eq('owner_id', userId)
     .order('created_at', { ascending: false });
 
@@ -74,6 +75,7 @@ function renderRequest(booking) {
       card.append(amount);
     }
   }
+  addCancellationRequest(card, booking);
   if (booking.status !== 'pending') return card;
 
   const setupWindow = document.createElement('input');
