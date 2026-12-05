@@ -22,7 +22,7 @@ try {
 
   if (!session) {
     signIn.hidden = false;
-    status.textContent = 'Sign in to view your booking requests.';
+    status.textContent = 'Sign in to see where each booking stands.';
   } else {
     const { data, error } = await supabase.from('booking_requests')
       .select('id,camper_title,check_in,check_out,nightly_price,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by')

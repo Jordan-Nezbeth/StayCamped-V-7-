@@ -14,12 +14,23 @@
       <button id="portal-sign-out" class="account-link" type="button" hidden>Sign out</button>
     </nav>
   </header>
-  <main class="wrap dashboard-page">
-    <h1>Your stays</h1>
-    <p id="guest-status" role="status">Loading your booking requests…</p>
-    <p id="guest-sign-in" hidden><a href="book-a-stay.html">Sign in to StayCamped</a></p>
+  <main class="wrap dashboard-page guest-dashboard">
+    <section class="stays-intro" aria-labelledby="stays-title">
+      <div>
+        <h1 id="stays-title">Your stays</h1>
+        <p>Review your requests, delivery details, and booking totals in one place.</p>
+      </div>
+    </section>
+    <div class="stays-status">
+      <p id="guest-status" role="status">Loading your booking requests…</p>
+      <div id="guest-sign-in" hidden>
+        <a class="button" href="book-a-stay.html#renter-sign-in">Sign in to view your stays</a>
+        <a href="guest-signup.html">Create a guest account</a>
+      </div>
+    </div>
     <section id="guest-requests" aria-label="Your booking requests"></section>
   </main>
+  <footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
   <script type="module" src="./guest-bookings.js"></script>
 </body>
 </html>
