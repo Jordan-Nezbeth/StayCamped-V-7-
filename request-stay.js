@@ -82,6 +82,15 @@ bookingForm.addEventListener('submit', async (event) => {
 
 function renderCamper(camper) {
   const card = document.createElement('li');
+  if (/^https:\/\/\S+$/.test(camper.sale_url ?? '')) {
+    const sale = document.createElement('a');
+    sale.className = 'camper-sale-banner';
+    sale.href = camper.sale_url;
+    sale.target = '_blank';
+    sale.rel = 'noopener noreferrer';
+    sale.textContent = 'Buy This Camper';
+    card.append(sale);
+  }
   const title = document.createElement('h3');
   title.textContent = camper.title;
   const rate = document.createElement('p');
@@ -117,14 +126,18 @@ function renderCamper(camper) {
 async function loadCampers() {
   const { data: { session } } = await supabase.auth.getSession();
   signIn.hidden = Boolean(session);
-  const { data, error } = await supabase.rpc('marketplace_camper_cards');
+  const [{ data, error }, sales] = await Promise.all([
+    supabase.rpc('marketplace_camper_cards'),
+    supabase.rpc('marketplace_camper_sale_links'),
+  ]);
   if (error) {
     status.textContent = 'Camper listings are temporarily unavailable.';
     return;
   }
 
   browse.hidden = data.length === 0;
-  browse.replaceChildren(...data.map(renderCamper));
+  const saleLinks = new Map((sales.data ?? []).map(sale => [sale.id, sale.sale_url]));
+  browse.replaceChildren(...data.map(camper => renderCamper({ ...camper, sale_url: saleLinks.get(camper.id) })));
   if (!session) {
     status.textContent = data.length ? 'Sign in to request a stay.' : 'No campers are listed right now.';
     return;

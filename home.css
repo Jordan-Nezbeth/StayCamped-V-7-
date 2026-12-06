@@ -82,6 +82,7 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 .camper-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; }
 .camper-gallery:empty { display: none; }
 .camper-gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .5rem; }
+.camper-sale-banner { display: block; padding: .55rem 1rem; margin: -.75rem -1rem .75rem; border-radius: .75rem .75rem 0 0; background: var(--accent); color: #1a1a1a; text-align: center; font-weight: 700; }
 .campsite-help { background: #262626; }
 .campsite-help ul { padding-inline-start: 1.1rem; }
 .campsite-help li { margin-block: .4rem; }

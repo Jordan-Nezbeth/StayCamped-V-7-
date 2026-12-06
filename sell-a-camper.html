@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sell a camper | Stay Camped</title>
+  <link rel="stylesheet" href="home.css">
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="Stay Camped home"><img src="logo.png" alt="Stay Camped"></a>
+    <nav aria-label="Main navigation"><a href="book-a-stay.html">Browse campers</a><a href="host-portal.html">Host dashboard</a></nav>
+  </header>
+  <main class="wrap branded-page">
+    <section class="stays-intro"><div><h1>Sell a camper</h1><p>Submit your camper for sale listing review.</p></div></section>
+    <section class="booking-card branded-card">
+      <p>Your application is private. A sale listing requires a separate agreement.</p>
+      <p id="sale-status" role="status">Checking your sign-in…</p>
+      <p id="sale-sign-in" hidden><a href="host-portal.html">Sign in to your host account</a>, then return here.</p>
+      <form id="sale-application" hidden>
+        <label for="camper-name">Year, make, and model</label>
+        <input id="camper-name" name="camperName" maxlength="120" required>
+        <label for="asking-price">Asking price in USD</label>
+        <input id="asking-price" name="askingPrice" type="number" min="1" max="999999" step="0.01" required>
+        <label for="details">Condition, location, and other details</label>
+        <textarea id="details" name="details" maxlength="1500"></textarea>
+        <button type="submit">Submit for review</button>
+      </form>
+    </section>
+  </main>
+  <footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
+  <script type="module" src="./sale-application.js"></script>
+</body>
+</html>
