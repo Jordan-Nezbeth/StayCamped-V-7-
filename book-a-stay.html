@@ -13,18 +13,20 @@
     <nav aria-label="Main navigation">
       <a href="owner-signup.html">Become a host</a>
       <a class="account-link" href="guest-portal.html">Your stays</a>
+      <a href="portal-landing.html">Portal Login</a>
     </nav>
   </header>
   <main class="wrap">
     <section class="booking-intro" aria-labelledby="browse-title">
-      <h1 id="browse-title">Find your camper.</h1>
+      <h1 id="browse-title">Browse campers</h1>
       <p>Choose a camper and dates. Your host confirms delivery and setup at your campsite.</p>
     </section>
+          <ul id="browse-campers" aria-label="Published campers" hidden></ul>
+    <p id="catalog-status" role="status">Loading campers…</p>
     <div class="booking-layout">
     <section class="booking-card">
       <h2>Request a camper</h2>
       <p>Choose a camper and your stay dates. The host reviews your request before the stay is confirmed.</p>
-      <ul id="browse-campers" aria-label="Published campers" hidden></ul>
       <form id="renter-sign-in" hidden>
         <label for="renter-email">Email</label>
         <input id="renter-email" name="email" type="email" autocomplete="email" required>

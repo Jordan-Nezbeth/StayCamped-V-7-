@@ -25,7 +25,7 @@ a:focus-visible { outline: 3px solid #ffa500; outline-offset: 5px; }
   aspect-ratio: 1545 / 1230;
   overflow: hidden;
 }
-.site-header .brand img {
+.brand img {
   position: absolute;
   display: block;
   width: 100%;
@@ -79,7 +79,15 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 #stay-estimate, #browse-campers li { background: #262626; border-radius: .75rem; padding: .75rem 1rem; }
 #browse-campers { list-style: none; padding: 0; }
 #browse-campers li + li { margin-top: .55rem; }
+#browse-campers { max-width: 56rem; margin: 0 0 2rem; }
+#browse-campers li { border: 1px solid var(--line); background: #1c1c1c; }
+#browse-campers h3 { margin: .6rem 0 .25rem; font-size: clamp(1.25rem, 3vw, 1.8rem); }
+#browse-campers .button { margin: .9rem 0 .35rem; border: 0; cursor: pointer; }
+#browse-campers a:last-child { display: inline-block; margin-top: .75rem; }
+#catalog-status:empty { display: none; }
 .camper-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; }
+.camper-gallery a:first-child { grid-column: 1 / -1; }
+.camper-gallery a:first-child img { aspect-ratio: 16 / 9; }
 .camper-gallery:empty { display: none; }
 .camper-gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .5rem; }
 .camper-sale-banner { display: block; padding: .55rem 1rem; margin: -.75rem -1rem .75rem; border-radius: .75rem .75rem 0 0; background: var(--accent); color: #1a1a1a; text-align: center; font-weight: 700; }
@@ -154,6 +162,12 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 .branded-card p a, .branded-page > p a { color: var(--accent); }
 .branded-card .founder-photo { display: block; width: min(100%, 220px); border-radius: 1rem; margin: 2rem auto 0; }
 .portal-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.portal-picker { max-width: 28rem; text-align: center; padding-block: clamp(2rem, 7vw, 5rem); }
+.portal-picker .brand { margin: 0 auto 1.25rem; width: min(215px, 65vw); }
+.portal-picker h1 { color: var(--accent); font: 700 clamp(1.65rem, 5vw, 2.2rem)/1.2 system-ui, sans-serif; letter-spacing: -.03em; }
+.portal-picker nav { display: grid; gap: .85rem; margin-top: 1.5rem; }
+.portal-picker .button { justify-content: center; border-radius: .65rem; }
+.portal-picker p { color: var(--muted); font-size: .9rem; }
 .legacy-tools .site-header { background: var(--paper); text-align: left; }
 .legacy-tools .site-header .brand img { margin: 0; }
 @media (max-width: 620px) {

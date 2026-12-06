@@ -113,45 +113,64 @@ function renderCamper(camper) {
     const image = document.createElement('img');
     image.src = url;
     image.alt = camper.title + ' photo ' + (index + 1) + ' (opens full size)';
-    image.loading = 'lazy';
+    image.loading = index === 0 ? 'eager' : 'lazy';
     image.referrerPolicy = 'no-referrer';
     image.addEventListener('error', () => link.remove());
     link.append(image);
     gallery.append(link);
   }
   if (gallery.childElementCount) card.append(gallery);
+  if (camper.is_owned) {
+    const manage = document.createElement('a');
+    manage.href = 'host-portal.html';
+    manage.textContent = 'Manage your listing';
+    card.append(manage);
+  } else {
+    const request = document.createElement('button');
+    request.type = 'button';
+    request.className = 'button';
+    request.textContent = 'Request this camper';
+    request.addEventListener('click', () => {
+      if (signIn.hidden) {
+        bookingForm.elements.camper.value = camper.id;
+        updateEstimate();
+        bookingForm.elements.arrival.focus();
+      } else {
+        signIn.elements.email.focus();
+      }
+    });
+    card.append(request);
+  }
   return card;
 }
 
 async function loadCampers() {
   const { data: { session } } = await supabase.auth.getSession();
   signIn.hidden = Boolean(session);
-  const [{ data, error }, sales] = await Promise.all([
-    supabase.rpc('marketplace_camper_cards'),
-    supabase.rpc('marketplace_camper_sale_links'),
-  ]);
+  const { data, error } = await supabase.rpc('browse_camper_catalog');
   if (error) {
-    status.textContent = 'Camper listings are temporarily unavailable.';
+    document.querySelector('#catalog-status').textContent = 'Camper listings are temporarily unavailable.';
     return;
   }
 
   browse.hidden = data.length === 0;
-  const saleLinks = new Map((sales.data ?? []).map(sale => [sale.id, sale.sale_url]));
-  browse.replaceChildren(...data.map(camper => renderCamper({ ...camper, sale_url: saleLinks.get(camper.id) })));
+  browse.replaceChildren(...data.map(renderCamper));
+  document.querySelector('#catalog-status').textContent = data.length ? '' : 'Check back for camper listings.';
   if (!session) {
     status.textContent = data.length ? 'Sign in to request a stay.' : 'No campers are listed right now.';
     return;
   }
 
-  for (const camper of data) nightlyRates.set(camper.id, Number(camper.price_per_night));
-  bookingForm.elements.camper.replaceChildren(...data.map(camper => new Option(
+  const bookable = data.filter(camper => !camper.is_owned);
+  for (const camper of bookable) nightlyRates.set(camper.id, Number(camper.price_per_night));
+  bookingForm.elements.camper.replaceChildren(...bookable.map(camper => new Option(
     [camper.title, camper.location, dollars.format(camper.price_per_night) + ' per night']
       .filter(Boolean).join(' · '),
     camper.id,
   )));
-  bookingForm.hidden = data.length === 0;
+  bookingForm.hidden = bookable.length === 0;
   updateEstimate();
-  status.textContent = data.length ? '' : 'No campers are available to request right now.';
+  status.textContent = bookable.length ? '' : 'Your own listings are visible above. Use a separate guest account to test a booking.';
 }
 
 await loadCampers();

@@ -3,20 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your account | Stay Camped</title>
+  <title>Portal Login | Stay Camped</title>
   <link rel="stylesheet" href="home.css">
 </head>
 <body>
-<header class="site-header wrap">
+<main class="wrap portal-picker">
   <a class="brand" href="./" aria-label="Stay Camped home"><img src="logo.png" alt="Stay Camped"></a>
-  <nav aria-label="Main navigation"><a href="book-a-stay.html">Browse campers</a><a href="host-portal.html">Host dashboard</a><a href="portal-landing.html">Your account</a></nav>
-</header>
-<main class="wrap branded-page">
-  <section class="stays-intro" aria-labelledby="page-title"><div><h1 id="page-title">Your account</h1><p>Manage your stays or the campers you host.</p></div></section>
-  <div class="portal-options">
-  <section class="booking-card branded-card"><h2>Your stays</h2><p>Review camper requests and delivery details.</p><a class="button" href="guest-portal.html">Guest dashboard</a></section>
-  <section class="booking-card branded-card"><h2>Host dashboard</h2><p>Manage campers and respond to booking requests.</p><a class="button" href="host-portal.html">Host dashboard</a></section>
-</div><p><a href="admin-portal.html">Staff access</a></p>
+  <h1>Select Your Portal</h1>
+  <nav aria-label="Portal options">
+    <a class="button" href="guest-portal.html">Guest Portal</a>
+    <a class="button" href="host-portal.html">Host Portal</a>
+    <a class="button" href="admin-portal.html" aria-describedby="staff-note">Admin Portal</a>
+  </nav>
+  <p id="staff-note">Admin access is for Stay Camped staff only.</p>
 </main>
 <footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
 
