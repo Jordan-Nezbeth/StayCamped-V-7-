@@ -23,10 +23,7 @@
     </section>
           <ul id="browse-campers" aria-label="Published campers" hidden></ul>
     <p id="catalog-status" role="status">Loading campers…</p>
-    <div class="booking-layout">
-    <section class="booking-card">
-      <h2>Request a camper</h2>
-      <p>Choose a camper and your stay dates. The host reviews your request before the stay is confirmed.</p>
+    <section id="camper-booking" class="booking-card" hidden>
       <form id="renter-sign-in" hidden>
         <label for="renter-email">Email</label>
         <input id="renter-email" name="email" type="email" autocomplete="email" required>
@@ -37,8 +34,7 @@
         <p><a href="reset-password.html">Forgot password?</a></p>
       </form>
       <form id="request-stay" hidden>
-        <label for="camper">Camper</label>
-        <select id="camper" name="camper" required></select>
+        <input type="hidden" name="camper">
         <div class="date-fields"><div>
         <label for="arrival">Check-in</label>
         <input id="arrival" name="arrival" type="date" required>
@@ -54,10 +50,10 @@
         <p>A request is free. Review the full price, including any delivery, fees, taxes, or deposit, before paying. Campsite fees are separate.</p>
         <button class="button">Request stay</button>
       </form>
-      <p id="stay-status" role="status">Loading campers…</p>
+      <p id="stay-status" role="status"></p>
     </section>
-      <aside class="booking-card campsite-help" aria-labelledby="campsite-title">
-        <h2 id="campsite-title">Need a campsite?</h2>
+      <details class="booking-card campsite-help">
+        <summary>Need a campsite?</summary>
         <p>Reserve your campsite directly with the campground. Have the site number ready when you request your camper.</p>
         <h3>Paintsville Lake State Park</h3>
         <p>Check site availability, length, and hookups before reserving. Return here with the site number and the same dates.</p>
@@ -70,8 +66,7 @@
           <li><a href="https://www.hipcamp.com" target="_blank" rel="noopener noreferrer">Hipcamp</a></li>
           <li><a href="https://www.stateparks.com" target="_blank" rel="noopener noreferrer">Find a state park</a></li>
         </ul>
-      </aside>
-    </div>
+      </details>
   </main>
 <footer class="wrap site-footer stays-footer"><p>Arrive. Relax. Stay Camped.</p></footer>
   <script type="module" src="./request-stay.js"></script>

@@ -5,7 +5,9 @@ const bookingForm = document.querySelector('#request-stay');
 const status = document.querySelector('#stay-status');
 const browse = document.querySelector('#browse-campers');
 const estimate = document.querySelector('#stay-estimate');
-const nightlyRates = new Map();
+const panel = document.querySelector('#camper-booking');
+let selectedCamper;
+let signedIn = false;
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 const destination = new URLSearchParams(window.location.search).get('campground');
@@ -35,9 +37,9 @@ signIn.addEventListener('submit', async (event) => {
 bookingForm.addEventListener('input', updateEstimate);
 
 function updateEstimate() {
-  const { camper, arrival, departure } = bookingForm.elements;
+  const { arrival, departure } = bookingForm.elements;
   const nights = (departure.valueAsNumber - arrival.valueAsNumber) / 86_400_000;
-  const rate = nightlyRates.get(camper.value);
+  const rate = Number(selectedCamper?.price_per_night);
 
   if (!Number.isInteger(nights) || nights < 1 || !Number.isFinite(rate)) {
     estimate.textContent = 'Select your dates to estimate the camper rental.';
@@ -82,6 +84,7 @@ bookingForm.addEventListener('submit', async (event) => {
 
 function renderCamper(camper) {
   const card = document.createElement('li');
+  card.id = 'camper-' + camper.id;
   if (/^https:\/\/\S+$/.test(camper.sale_url ?? '')) {
     const sale = document.createElement('a');
     sale.className = 'camper-sale-banner';
@@ -130,47 +133,52 @@ function renderCamper(camper) {
     request.type = 'button';
     request.className = 'button';
     request.textContent = 'Request this camper';
-    request.addEventListener('click', () => {
-      if (signIn.hidden) {
-        bookingForm.elements.camper.value = camper.id;
-        updateEstimate();
-        bookingForm.elements.arrival.focus();
-      } else {
-        signIn.elements.email.focus();
-      }
-    });
+    request.addEventListener('click', () => openBooking(camper, card));
     card.append(request);
   }
   return card;
 }
 
+function openBooking(camper, card) {
+  selectedCamper = camper;
+  bookingForm.elements.camper.value = camper.id;
+  status.textContent = '';
+  card.append(panel);
+  panel.hidden = false;
+  signIn.hidden = signedIn;
+  bookingForm.hidden = !signedIn;
+  updateEstimate();
+  if (signedIn) bookingForm.elements.arrival.focus();
+  else signIn.elements.email.focus();
+}
+
 async function loadCampers() {
   const { data: { session } } = await supabase.auth.getSession();
-  signIn.hidden = Boolean(session);
+  signedIn = Boolean(session);
   const { data, error } = await supabase.rpc('browse_camper_catalog');
+  const catalogStatus = document.querySelector('#catalog-status');
   if (error) {
-    document.querySelector('#catalog-status').textContent = 'Camper listings are temporarily unavailable.';
+    catalogStatus.textContent = 'Camper listings are temporarily unavailable.';
     return;
   }
 
+  const currentCamper = data.find(camper => camper.id === selectedCamper?.id && !camper.is_owned);
+  browse.after(panel);
+  panel.hidden = true;
   browse.hidden = data.length === 0;
   browse.replaceChildren(...data.map(renderCamper));
-  document.querySelector('#catalog-status').textContent = data.length ? '' : 'Check back for camper listings.';
-  if (!session) {
-    status.textContent = data.length ? 'Sign in to request a stay.' : 'No campers are listed right now.';
-    return;
+  catalogStatus.textContent = data.length ? '' : 'Check back for camper listings.';
+  if (currentCamper) {
+    openBooking(currentCamper, document.getElementById('camper-' + currentCamper.id));
+  } else if (window.location.hash === '#renter-sign-in') {
+    if (signedIn) {
+      window.location.replace('guest-portal.html');
+    } else {
+      panel.hidden = false;
+      signIn.hidden = false;
+      signIn.elements.email.focus();
+    }
   }
-
-  const bookable = data.filter(camper => !camper.is_owned);
-  for (const camper of bookable) nightlyRates.set(camper.id, Number(camper.price_per_night));
-  bookingForm.elements.camper.replaceChildren(...bookable.map(camper => new Option(
-    [camper.title, camper.location, dollars.format(camper.price_per_night) + ' per night']
-      .filter(Boolean).join(' · '),
-    camper.id,
-  )));
-  bookingForm.hidden = bookable.length === 0;
-  updateEstimate();
-  status.textContent = bookable.length ? '' : 'Your own listings are visible above. Use a separate guest account to test a booking.';
 }
 
 await loadCampers();

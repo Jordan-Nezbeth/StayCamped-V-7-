@@ -85,6 +85,11 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 #browse-campers .button { margin: .9rem 0 .35rem; border: 0; cursor: pointer; }
 #browse-campers a:last-child { display: inline-block; margin-top: .75rem; }
 #catalog-status:empty { display: none; }
+#camper-booking { margin-block: .75rem; }
+#camper-booking form { margin-top: 0; }
+#stay-status:empty { display: none; }
+.campsite-help { margin-block: 1rem 2rem; }
+.campsite-help summary { cursor: pointer; font-weight: 700; }
 .camper-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; }
 .camper-gallery a:first-child { grid-column: 1 / -1; }
 .camper-gallery a:first-child img { aspect-ratio: 16 / 9; }
