@@ -122,20 +122,17 @@ function renderCamper(camper) {
     link.append(image);
     gallery.append(link);
   }
+  const request = document.createElement('button');
+  request.type = 'button';
+  request.className = 'button';
+  request.textContent = 'BOOK NOW';
+  request.addEventListener('click', () => openBooking(camper, card));
+  card.append(request);
   if (camper.is_owned) {
     const manage = document.createElement('a');
     manage.href = 'host-portal.html';
     manage.textContent = 'Manage your listing';
-    const note = document.createElement('p');
-    note.textContent = 'Guests see a Book this camper button here.';
-    card.append(manage, note);
-  } else {
-    const request = document.createElement('button');
-    request.type = 'button';
-    request.className = 'button';
-    request.textContent = 'Book this camper';
-    request.addEventListener('click', () => openBooking(camper, card));
-    card.append(request);
+    card.append(' ', manage);
   }
   if (gallery.childElementCount) card.append(gallery);
   return card;
@@ -148,6 +145,12 @@ function openBooking(camper, card) {
   const gallery = card.querySelector('.camper-gallery');
   card.insertBefore(panel, gallery);
   panel.hidden = false;
+  if (camper.is_owned) {
+    signIn.hidden = true;
+    bookingForm.hidden = true;
+    status.textContent = 'You host this camper. To try booking it, open Browse Campers in a private tab and sign in as a guest.';
+    return;
+  }
   signIn.hidden = signedIn;
   bookingForm.hidden = !signedIn;
   updateEstimate();
