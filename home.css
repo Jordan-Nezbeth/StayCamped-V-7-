@@ -79,6 +79,9 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 #stay-estimate, #browse-campers li { background: #262626; border-radius: .75rem; padding: .75rem 1rem; }
 #browse-campers { list-style: none; padding: 0; }
 #browse-campers li + li { margin-top: .55rem; }
+.camper-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; }
+.camper-gallery:empty { display: none; }
+.camper-gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .5rem; }
 .campsite-help { background: #262626; }
 .campsite-help ul { padding-inline-start: 1.1rem; }
 .campsite-help li { margin-block: .4rem; }

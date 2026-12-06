@@ -80,23 +80,52 @@ bookingForm.addEventListener('submit', async (event) => {
   }
 });
 
+function renderCamper(camper) {
+  const card = document.createElement('li');
+  const title = document.createElement('h3');
+  title.textContent = camper.title;
+  const rate = document.createElement('p');
+  rate.textContent = [camper.location, dollars.format(camper.price_per_night) + ' per night']
+    .filter(Boolean).join(' · ');
+  card.append(title, rate);
+  if (camper.description) {
+    const description = document.createElement('p');
+    description.textContent = camper.description;
+    card.append(description);
+  }
+  const gallery = document.createElement('div');
+  gallery.className = 'camper-gallery';
+  for (const [index, url] of (camper.photo_urls ?? []).entries()) {
+    if (!/^https:\/\/\S+$/.test(url)) continue;
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const image = document.createElement('img');
+    image.src = url;
+    image.alt = camper.title + ' photo ' + (index + 1) + ' (opens full size)';
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => link.remove());
+    link.append(image);
+    gallery.append(link);
+  }
+  if (gallery.childElementCount) card.append(gallery);
+  return card;
+}
+
 async function loadCampers() {
   const { data: { session } } = await supabase.auth.getSession();
   signIn.hidden = Boolean(session);
-  const { data, error } = await supabase.rpc('marketplace_campers');
+  const { data, error } = await supabase.rpc('marketplace_camper_cards');
   if (error) {
     status.textContent = 'Camper listings are temporarily unavailable.';
     return;
   }
 
-  browse.hidden = Boolean(session) || data.length === 0;
+  browse.hidden = data.length === 0;
+  browse.replaceChildren(...data.map(renderCamper));
   if (!session) {
-    browse.replaceChildren(...data.map(camper => {
-      const item = document.createElement('li');
-      item.textContent = [camper.title, camper.location, dollars.format(camper.price_per_night) + ' per night']
-        .filter(Boolean).join(' · ');
-      return item;
-    }));
     status.textContent = data.length ? 'Sign in to request a stay.' : 'No campers are listed right now.';
     return;
   }

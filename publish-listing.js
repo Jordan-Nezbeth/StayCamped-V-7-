@@ -35,12 +35,18 @@ form.addEventListener('submit', async (event) => {
     }
 
     publicationId ??= crypto.randomUUID();
-    const { error } = await supabase.rpc('publish_marketplace_camper', {
+    const photoUrls = String(fields.get('photo-urls')).split('\n').map(url => url.trim()).filter(Boolean);
+    if (photoUrls.length > 6 || photoUrls.some(url => !/^https:\/\/\S+$/.test(url) || url.length > 2000)) {
+      status.textContent = 'Enter up to six direct HTTPS photo links, one per line.';
+      return;
+    }
+    const { error } = await supabase.rpc('publish_camper_with_photos', {
       p_id: publicationId,
       p_title: title,
       p_location: location,
       p_rate: Number(fields.get('rate')),
       p_description: String(fields.get('description')).trim(),
+      p_photo_urls: photoUrls,
     });
 
     if (error) throw error;
