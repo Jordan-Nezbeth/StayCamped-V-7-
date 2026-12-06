@@ -178,3 +178,34 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 @media (max-width: 620px) {
   .portal-options { grid-template-columns: 1fr; gap: 0; }
 }
+.marketplace-footer {
+  background: #191919;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+}
+.marketplace-footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+.marketplace-footer-brand a {
+  color: var(--accent);
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+.marketplace-footer p { margin: .5rem 0 0; color: var(--muted); }
+.marketplace-footer nav { display: grid; align-content: start; gap: .55rem; }
+.marketplace-footer h2 {
+  margin-bottom: .3rem;
+  font: 700 1rem/1.4 system-ui, sans-serif;
+  letter-spacing: normal;
+}
+.marketplace-footer nav a { color: var(--muted); }
+.marketplace-footer a { width: fit-content; text-decoration: none; }
+.marketplace-footer a:hover { color: var(--accent); text-decoration: underline; }
+@media (max-width: 640px) {
+  .marketplace-footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
+  .marketplace-footer-brand { grid-column: 1 / -1; }
+}
