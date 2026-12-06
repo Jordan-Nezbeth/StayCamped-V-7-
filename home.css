@@ -16,8 +16,23 @@ a:focus-visible { outline: 3px solid #ffa500; outline-offset: 5px; }
 .site-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(.8rem, 3vw, 2.5rem); }
 .site-header nav a, .site-footer a { text-decoration: none; font-weight: 600; }
 .site-header nav a:hover, .site-footer a:hover { text-decoration: underline; }
-.brand { font: bold 1.6rem/1 var(--serif); letter-spacing: -.06em; text-decoration: none; }
-.brand img { display: block; width: clamp(54px, 9vw, 90px); height: auto; }
+.site-header { background: #262626; }
+.brand {
+  position: relative;
+  display: block;
+  flex: none;
+  width: clamp(120px, 14vw, 190px);
+  aspect-ratio: 1545 / 1230;
+  overflow: hidden;
+}
+.site-header .brand img {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  transform: translateY(-19%);
+}
 .account-link { border: 1px solid var(--line); border-radius: 999px; padding: .5rem .95rem; }
 .hero { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); min-height: 540px; background: #262626; border-radius: 1.4rem; overflow: hidden; }
 .intro { align-self: center; padding: clamp(2rem, 5.3vw, 5rem); }
@@ -41,7 +56,7 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 .button-light:hover { background: #363636; }
 @media (max-width: 760px) {
   .wrap { width: calc(100% - 1.5rem); }
-  .site-header { align-items: flex-start; }
+  .site-header { align-items: center; }
   .site-header nav { justify-content: flex-end; font-size: .875rem; }
   .hero { grid-template-columns: 1fr; min-height: 0; }
   .hero-photo { height: clamp(230px, 57vw, 420px); }
