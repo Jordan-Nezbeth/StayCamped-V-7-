@@ -63,7 +63,7 @@ dd { margin: .4rem 0 0; color: var(--muted); }
   dl { grid-template-columns: 1fr; gap: 1rem; }
 }
 
-.booking-intro { padding: clamp(2rem, 5vw, 5rem) 0 2rem; }
+.booking-intro { padding: clamp(1.25rem, 3vw, 2.75rem) 0 1rem; }
 .booking-intro p { color: var(--muted); font-size: 1.125rem; }
 .booking-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; padding-bottom: 3rem; }
 .booking-card { background: #262626; border: 1px solid var(--line); border-radius: 1.25rem; padding: clamp(1.25rem, 3.5vw, 2.6rem); }
@@ -82,7 +82,17 @@ dd { margin: .4rem 0 0; color: var(--muted); }
 #browse-campers { max-width: 56rem; margin: 0 0 2rem; }
 #browse-campers li { border: 1px solid var(--line); background: #1c1c1c; }
 #browse-campers h3 { margin: .6rem 0 .25rem; font-size: clamp(1.25rem, 3vw, 1.8rem); }
-#browse-campers .button { margin: .9rem 0 .35rem; border: 0; cursor: pointer; }
+#browse-campers .camper-book-now {
+  width: 100%;
+  min-height: 60px;
+  justify-content: center;
+  margin: .75rem 0 1rem;
+  border: 0;
+  border-radius: .65rem;
+  font: 750 1.15rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+#browse-campers .camper-book-now:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 #browse-campers a:last-child { display: inline-block; margin-top: .75rem; }
 #catalog-status:empty { display: none; }
 #camper-booking { margin-block: .75rem; }

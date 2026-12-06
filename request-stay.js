@@ -124,7 +124,7 @@ function renderCamper(camper) {
   }
   const request = document.createElement('button');
   request.type = 'button';
-  request.className = 'button';
+  request.className = 'button camper-book-now';
   request.textContent = 'BOOK NOW';
   request.addEventListener('click', () => openBooking(camper, card));
   card.append(request);
