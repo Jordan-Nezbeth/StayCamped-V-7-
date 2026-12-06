@@ -105,10 +105,18 @@ function renderCamper(camper) {
     description.textContent = camper.description;
     card.append(description);
   }
+  const photos = (camper.photo_urls ?? []).filter(url => /^https:\/\/\S+$/.test(url));
+  const cover = document.createElement('div');
+  cover.className = 'camper-gallery';
+  const morePhotos = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'View all photos (' + photos.length + ')';
+  morePhotos.append(summary);
   const gallery = document.createElement('div');
   gallery.className = 'camper-gallery';
-  for (const [index, url] of (camper.photo_urls ?? []).entries()) {
-    if (!/^https:\/\/\S+$/.test(url)) continue;
+  morePhotos.append(gallery);
+
+  for (const [index, url] of photos.entries()) {
     const link = document.createElement('a');
     link.href = url;
     link.target = '_blank';
@@ -118,9 +126,15 @@ function renderCamper(camper) {
     image.alt = camper.title + ' photo ' + (index + 1) + ' (opens full size)';
     image.loading = index === 0 ? 'eager' : 'lazy';
     image.referrerPolicy = 'no-referrer';
-    image.addEventListener('error', () => link.remove());
+    image.addEventListener('error', () => {
+      link.remove();
+      if (!cover.childElementCount && gallery.childElementCount) {
+        cover.append(gallery.firstElementChild);
+      }
+      if (!gallery.childElementCount) morePhotos.remove();
+    });
     link.append(image);
-    gallery.append(link);
+    (index === 0 ? cover : gallery).append(link);
   }
   const request = document.createElement('button');
   request.type = 'button';
@@ -134,7 +148,8 @@ function renderCamper(camper) {
     manage.textContent = 'Manage your listing';
     card.append(' ', manage);
   }
-  if (gallery.childElementCount) card.append(gallery);
+  if (cover.childElementCount) card.append(cover);
+  if (gallery.childElementCount) card.append(morePhotos);
   return card;
 }
 
