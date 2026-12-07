@@ -99,36 +99,46 @@ function renderRequest(booking) {
     card.append(label, chargeLabel);
   }
 
+  const decisionStatus = document.createElement('p');
+  decisionStatus.setAttribute('role', 'status');
+
   for (const [label, accept] of [[booking.campground ? 'Confirm delivery and setup' : 'Accept', true], ['Decline', false]]) {
     const button = document.createElement('button');
     button.className = 'btn';
     button.textContent = label;
     button.addEventListener('click', async () => {
+      decisionStatus.textContent = '';
       const confirmSetup = accept && booking.campground;
       if (confirmSetup && !setupWindow.value.trim()) {
-        message.textContent = 'Enter a delivery and setup window before confirming.';
+        decisionStatus.textContent = 'Enter a delivery and setup window before confirming.';
         setupWindow.focus();
         return;
       }
       if (confirmSetup && !deliveryCharge.reportValidity()) return;
       const actions = card.querySelectorAll('button');
       actions.forEach(action => { action.disabled = true; });
-      const { error } = confirmSetup
-        ? await supabase.rpc('confirm_setup_with_quote', {
-          p_booking: booking.id,
-          p_window: setupWindow.value.trim(),
-          p_delivery_setup_cents: Math.round(deliveryCharge.valueAsNumber * 100),
-        })
-        : await supabase.rpc('decide_booking', { p_booking: booking.id, p_accept: accept });
-      if (error) {
-        message.textContent = error.message;
+      try {
+        const { error } = confirmSetup
+          ? await supabase.rpc('confirm_setup_with_quote', {
+            p_booking: booking.id,
+            p_window: setupWindow.value.trim(),
+            p_delivery_setup_cents: Math.round(deliveryCharge.valueAsNumber * 100),
+          })
+          : await supabase.rpc('decide_booking', { p_booking: booking.id, p_accept: accept });
+        if (error) {
+          decisionStatus.textContent = error.message;
+          return;
+        }
+        await loadDashboard();
+      } catch {
+        decisionStatus.textContent = 'Unable to confirm the latest booking status. Refresh before retrying.';
+      } finally {
         actions.forEach(action => { action.disabled = false; });
-        return;
       }
-      await loadDashboard();
     });
     card.append(button);
   }
+  card.append(decisionStatus);
   return card;
 }
 
