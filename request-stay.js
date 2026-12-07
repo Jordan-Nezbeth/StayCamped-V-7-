@@ -71,7 +71,10 @@ bookingForm.addEventListener('submit', async (event) => {
       p_campsite: campsite.value.trim(),
     });
     if (error) throw error;
-    status.textContent = 'Check your guest portal for the current status of this request.';
+    const guestPortal = document.createElement('a');
+    guestPortal.href = 'guest-portal.html';
+    guestPortal.textContent = 'View your stays';
+    status.replaceChildren('Request submitted. Your host will review your dates and campsite. ', guestPortal);
     arrival.value = '';
     departure.value = '';
     updateEstimate();
