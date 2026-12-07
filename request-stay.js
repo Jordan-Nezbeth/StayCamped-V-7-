@@ -183,7 +183,7 @@ async function loadCampers() {
     return;
   }
 
-  const currentCamper = data.find(camper => camper.id === selectedCamper?.id && !camper.is_owned);
+  const currentCamper = data.find(camper => camper.id === selectedCamper?.id);
   browse.after(panel);
   panel.hidden = true;
   browse.hidden = data.length === 0;
