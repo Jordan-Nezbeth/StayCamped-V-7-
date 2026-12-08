@@ -196,7 +196,11 @@ async function loadCampers() {
     openBooking(currentCamper, document.getElementById('camper-' + currentCamper.id));
   } else if (window.location.hash === '#renter-sign-in') {
     if (signedIn) {
-      window.location.replace('guest-portal.html');
+      const checkout = new URLSearchParams(window.location.search).get('test_checkout');
+      const checkoutQuery = /^cs_test_[a-zA-Z0-9_]{1,200}$/.test(checkout ?? '')
+        ? '?test_checkout=' + checkout
+        : '';
+      window.location.replace('guest-portal.html' + checkoutQuery);
     } else {
       panel.hidden = false;
       signIn.hidden = false;
