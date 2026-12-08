@@ -8,6 +8,7 @@ const requests = document.querySelector('#guest-requests');
 const signIn = document.querySelector('#guest-sign-in');
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 let checkoutConfig;
+const returnedCheckout = new URLSearchParams(window.location.search).get('test_checkout');
 
 const bookingLabels = {
   pending: 'Waiting for host review',
@@ -22,6 +23,9 @@ try {
 
   if (!session) {
     signIn.hidden = false;
+    if (/^cs_test_[a-zA-Z0-9_]{1,200}$/.test(returnedCheckout ?? '')) {
+      signIn.querySelector('a').href = 'book-a-stay.html?test_checkout=' + returnedCheckout + '#renter-sign-in';
+    }
     status.textContent = 'Sign in to see where each booking stands.';
   } else {
     const { data, error } = await supabase.from('booking_requests')
@@ -39,8 +43,7 @@ try {
 }
 
 async function verifyTestCheckout(session) {
-  const sessionId = new URLSearchParams(window.location.search).get('test_checkout');
-  if (!sessionId) return;
+  if (!/^cs_test_[a-zA-Z0-9_]{1,200}$/.test(returnedCheckout ?? '')) return;
 
   try {
     const response = await fetch('/api/test-checkout', {
@@ -49,7 +52,7 @@ async function verifyTestCheckout(session) {
         'Content-Type': 'application/json',
         Authorization: 'Bearer ' + session.access_token,
       },
-      body: JSON.stringify({ sessionId }),
+      body: JSON.stringify({ sessionId: returnedCheckout }),
     });
     if (!response.ok) throw new Error('Test checkout verification failed');
     const result = await response.json();
