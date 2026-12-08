@@ -38,21 +38,23 @@ async function loadDashboard() {
   await Promise.all([loadRequests(session.user.id), loadCampers()]);
 }
 
-async function loadRequests(userId) {
+async function loadRequests(userId, confirmation = '') {
   const { data, error } = await supabase.from('booking_requests')
     .select('id,camper_title,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by')
     .eq('owner_id', userId)
     .order('created_at', { ascending: false });
 
   if (error) {
-    message.textContent = 'Unable to load booking requests. Please refresh to retry.';
+    message.textContent = confirmation
+      ? confirmation + ' Refresh to see the updated request.'
+      : 'Unable to load booking requests. Please refresh to retry.';
     return;
   }
-  message.textContent = data.length ? '' : 'You have no booking requests yet.';
-  requests.replaceChildren(...data.map(renderRequest));
+  message.textContent = confirmation || (data.length ? '' : 'You have no booking requests yet.');
+  requests.replaceChildren(...data.map(booking => renderRequest(booking, userId)));
 }
 
-function renderRequest(booking) {
+function renderRequest(booking, userId) {
   const card = document.createElement('article');
   card.className = 'card';
   const title = document.createElement('h3');
@@ -117,6 +119,8 @@ function renderRequest(booking) {
       if (confirmSetup && !deliveryCharge.reportValidity()) return;
       const actions = card.querySelectorAll('button');
       actions.forEach(action => { action.disabled = true; });
+      let saved = false;
+      const confirmation = accept ? 'Booking accepted.' : 'Booking declined.';
       try {
         const { error } = confirmSetup
           ? await supabase.rpc('confirm_setup_with_quote', {
@@ -126,14 +130,21 @@ function renderRequest(booking) {
           })
           : await supabase.rpc('decide_booking', { p_booking: booking.id, p_accept: accept });
         if (error) {
-          decisionStatus.textContent = error.message;
+          decisionStatus.textContent = error.message === 'An accepted stay already overlaps those dates.'
+            ? 'This camper already has an accepted stay that overlaps these dates. This request was not accepted.'
+            : error.message;
           return;
         }
-        await loadDashboard();
+        saved = true;
+        summary.textContent = booking.check_in + ' to ' + booking.check_out + (accept ? ' · accepted' : ' · declined');
+        decisionStatus.textContent = confirmation;
+        await loadRequests(userId, confirmation);
       } catch {
-        decisionStatus.textContent = 'Unable to confirm the latest booking status. Refresh before retrying.';
+        decisionStatus.textContent = saved
+          ? confirmation + ' Refresh to see the updated request.'
+          : 'Unable to confirm the latest booking status. Refresh before retrying.';
       } finally {
-        actions.forEach(action => { action.disabled = false; });
+        if (!saved) actions.forEach(action => { action.disabled = false; });
       }
     });
     card.append(button);
