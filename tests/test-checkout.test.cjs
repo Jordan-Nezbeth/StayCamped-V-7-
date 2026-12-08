@@ -98,3 +98,39 @@ test('preview stops if the displayed booking fee has changed', async t => {
   assert.equal((await call('POST', { ...quote, expectedFeeCents: 700 })).code, 409);
   assert.equal(fetch.mock.callCount(), 2);
 });
+
+test('checkout return reports a paid test session only for its renter', async t => {
+  setPreviewEnvironment(t);
+  const sessionId = 'cs_test_fixture';
+  const session = {
+    id: sessionId,
+    client_reference_id: bookingId,
+    metadata: { booking_id: bookingId, renter_id: renterId },
+    livemode: false,
+    status: 'complete',
+    payment_status: 'paid',
+    amount_total: quote.expectedTotalCents,
+    currency: 'usd',
+  };
+  let signedInUser = renterId;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.endsWith('/auth/v1/user')) return Response.json({ id: signedInUser });
+    assert.equal(url, 'https://api.stripe.com/v1/checkout/sessions/' + sessionId);
+    assert.equal(options.headers.Authorization, 'Bearer sk_test_fixture');
+    return Response.json(session);
+  });
+
+  assert.deepEqual(await call('POST', { sessionId }), {
+    code: 200,
+    body: { paid: true, amountCents: quote.expectedTotalCents },
+  });
+
+  session.status = 'open';
+  session.payment_status = 'unpaid';
+  assert.deepEqual(await call('POST', { sessionId }), { code: 200, body: { paid: false } });
+
+  session.status = 'complete';
+  session.payment_status = 'paid';
+  signedInUser = '00000000-0000-4000-8000-000000000003';
+  assert.equal((await call('POST', { sessionId })).code, 404);
+});
