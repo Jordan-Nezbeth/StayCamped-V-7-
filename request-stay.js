@@ -210,6 +210,21 @@ function openBooking(camper, card) {
 async function loadCampers() {
   const { data: { session } } = await supabase.auth.getSession();
   signedIn = Boolean(session);
+  const portalSignIn = !selectedCamper && window.location.hash === '#renter-sign-in';
+  if (portalSignIn && signedIn) {
+    const checkout = new URLSearchParams(window.location.search).get('test_checkout');
+    const checkoutQuery = /^cs_test_[a-zA-Z0-9_]{1,200}$/.test(checkout ?? '')
+      ? '?test_checkout=' + checkout
+      : '';
+    window.location.replace('guest-portal.html' + checkoutQuery);
+    return;
+  }
+  if (portalSignIn) {
+    panel.hidden = false;
+    signIn.hidden = false;
+    signIn.elements.email.focus();
+  }
+
   const { data, error } = await supabase.rpc('browse_camper_catalog');
   const catalogStatus = document.querySelector('#catalog-status');
   if (error) {
@@ -218,8 +233,10 @@ async function loadCampers() {
   }
 
   const currentCamper = data.find(camper => camper.id === selectedCamper?.id);
-  browse.after(panel);
-  panel.hidden = true;
+  if (!portalSignIn) {
+    browse.after(panel);
+    panel.hidden = true;
+  }
   browse.hidden = data.length === 0;
   browse.replaceChildren(...data.map(renderCamper));
   catalogStatus.textContent = data.length ? '' : 'Check back for camper listings.';
@@ -230,18 +247,6 @@ async function loadCampers() {
     catalogStatus.textContent = data.length
       ? 'That camper is no longer accepting requests. Choose another camper from the list.'
       : 'That camper is no longer accepting requests. Check back for camper listings.';
-  } else if (window.location.hash === '#renter-sign-in') {
-    if (signedIn) {
-      const checkout = new URLSearchParams(window.location.search).get('test_checkout');
-      const checkoutQuery = /^cs_test_[a-zA-Z0-9_]{1,200}$/.test(checkout ?? '')
-        ? '?test_checkout=' + checkout
-        : '';
-      window.location.replace('guest-portal.html' + checkoutQuery);
-    } else {
-      panel.hidden = false;
-      signIn.hidden = false;
-      signIn.elements.email.focus();
-    }
   }
 }
 
