@@ -84,6 +84,11 @@ module.exports = async function testCheckout(req, res) {
     const [booking] = await lookup.json();
     if (!booking) return res.status(404).json({ error: 'An accepted booking with a delivery quote is required.' });
 
+    const today = new Date().toISOString().slice(0, 10);
+    if (booking.check_out <= today) {
+      return res.status(409).json({ error: 'Test checkout has closed for this stay.' });
+    }
+
     const nights = (Date.parse(booking.check_out) - Date.parse(booking.check_in)) / 86_400_000;
     const nightly = Math.round(Number(booking.nightly_price) * 100);
     const delivery = booking.delivery_setup_cents;
