@@ -8,6 +8,7 @@ const estimate = document.querySelector('#stay-estimate');
 const panel = document.querySelector('#camper-booking');
 let selectedCamper;
 let signedIn = false;
+const dayMs = 86_400_000;
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 const destination = new URLSearchParams(window.location.search).get('campground');
@@ -40,13 +41,16 @@ updateEstimate();
 function updateEstimate() {
   const { arrival, departure } = bookingForm.elements;
   arrival.min = new Date().toISOString().slice(0, 10);
-  const earliestArrival = arrival.value >= arrival.min ? arrival.value : arrival.min;
-  departure.min = new Date(Date.parse(earliestArrival) + 86_400_000).toISOString().slice(0, 10);
+  const today = Date.parse(arrival.min);
+  const earliestDeparture = new Date(Math.max(today, arrival.valueAsNumber || today) + dayMs);
+  departure.min = Number.isFinite(earliestDeparture.getTime())
+    ? earliestDeparture.toISOString().split('T')[0].replace(/^\+0*/, '')
+    : '';
 
-  const nights = (departure.valueAsNumber - arrival.valueAsNumber) / 86_400_000;
+  const nights = (departure.valueAsNumber - arrival.valueAsNumber) / dayMs;
   const rate = Number(selectedCamper?.price_per_night);
 
-  if (arrival.value < arrival.min || !Number.isInteger(nights) || nights < 1 || !Number.isFinite(rate)) {
+  if (arrival.valueAsNumber < today || !Number.isInteger(nights) || nights < 1 || !Number.isFinite(rate)) {
     estimate.textContent = 'Select your dates to estimate the camper rental.';
     return;
   }
@@ -60,12 +64,12 @@ bookingForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const { camper, arrival, departure } = bookingForm.elements;
   updateEstimate();
-  if (arrival.value < arrival.min) {
+  if (!(arrival.valueAsNumber >= Date.parse(arrival.min))) {
     status.textContent = 'Choose a check-in date today or later.';
     arrival.focus();
     return;
   }
-  if (departure.value < departure.min) {
+  if (!(departure.valueAsNumber > arrival.valueAsNumber)) {
     status.textContent = 'Choose a check-out date after check-in.';
     return;
   }
