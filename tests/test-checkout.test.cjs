@@ -122,7 +122,7 @@ test('checkout return reports a paid test session only for its renter', async t 
 
   assert.deepEqual(await call('POST', { sessionId }), {
     code: 200,
-    body: { paid: true, amountCents: quote.expectedTotalCents },
+    body: { paid: true, bookingId, amountCents: quote.expectedTotalCents },
   });
 
   session.status = 'open';

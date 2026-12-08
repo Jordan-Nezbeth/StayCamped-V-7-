@@ -67,7 +67,10 @@ module.exports = async function testCheckout(req, res) {
       const paid = checkout.status === 'complete' && checkout.payment_status === 'paid'
         && checkout.currency === 'usd' && Number.isSafeInteger(checkout.amount_total)
         && checkout.amount_total > 0;
-      return res.status(200).json({ paid, ...(paid && { amountCents: checkout.amount_total }) });
+      return res.status(200).json({
+        paid,
+        ...(paid && { bookingId: checkout.client_reference_id, amountCents: checkout.amount_total }),
+      });
     }
 
     const query = new URLSearchParams({

@@ -60,6 +60,9 @@ async function verifyTestCheckout(session) {
     });
     if (!response.ok) throw new Error('Test checkout verification failed');
     const result = await response.json();
+    if (result.paid) {
+      document.getElementById('test-checkout-' + result.bookingId)?.remove();
+    }
     status.textContent = result.paid
       ? 'Stripe verified a test payment of ' + dollars.format(result.amountCents / 100) + '. No real charge was made.'
       : 'Stripe has not confirmed a test payment for this session.';
@@ -149,6 +152,7 @@ function renderRequest(booking) {
     card.append(delivery);
   }
   const checkoutControls = document.createElement('div');
+  checkoutControls.id = 'test-checkout-' + booking.id;
   if (booking.status === 'accepted' && booking.delivery_setup_cents !== null) {
     const nights = (Date.parse(booking.check_out) - Date.parse(booking.check_in)) / 86_400_000;
     const camperCents = nights * Math.round(Number(booking.nightly_price) * 100);
