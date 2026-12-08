@@ -81,11 +81,18 @@ async function addTestCheckout(card, booking, subtotalCents) {
     button.className = 'btn';
     button.type = 'button';
     button.textContent = 'Open Stripe test checkout';
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role', 'status');
     button.addEventListener('click', async () => {
       button.disabled = true;
+      feedback.textContent = 'Opening Stripe test checkout…';
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session) throw new Error('Sign in again to open test checkout.');
+        if (!session) {
+          feedback.textContent = 'Refresh Your Stays and sign in again to open test checkout.';
+          button.disabled = false;
+          return;
+        }
         const checkout = await fetch('/api/test-checkout', {
           method: 'POST',
           headers: {
@@ -100,18 +107,18 @@ async function addTestCheckout(card, booking, subtotalCents) {
         });
         const data = await checkout.json();
         if (checkout.status === 409) {
-          status.textContent = data.error;
+          feedback.textContent = data.error;
           button.disabled = false;
           return;
         }
         if (!checkout.ok) throw new Error(data.error);
         window.location.assign(data.url);
       } catch {
-        status.textContent = 'Unable to open test checkout. Refresh your booking and try again.';
+        feedback.textContent = 'Unable to open test checkout. Try again. If it still fails, refresh Your Stays.';
         button.disabled = false;
       }
     });
-    card.append(button);
+    card.append(button, feedback);
   } catch {
     // A booking still displays when the preview checkout is unavailable.
   }
