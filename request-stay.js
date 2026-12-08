@@ -62,6 +62,8 @@ function updateEstimate() {
 
 bookingForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const button = bookingForm.querySelector('button');
+  if (button.disabled) return;
   const { camper, arrival, departure } = bookingForm.elements;
   updateEstimate();
   if (!(arrival.valueAsNumber >= Date.parse(arrival.min))) {
@@ -74,8 +76,10 @@ bookingForm.addEventListener('submit', async (event) => {
     return;
   }
 
-  const button = bookingForm.querySelector('button');
+  const bookNowButtons = browse.querySelectorAll('.camper-book-now');
   button.disabled = true;
+  bookNowButtons.forEach(action => { action.disabled = true; });
+  status.textContent = 'Sending your booking request…';
   try {
     const { campground, campsite } = bookingForm.elements;
     const { error } = await supabase.rpc('request_campsite_booking', {
@@ -113,6 +117,7 @@ bookingForm.addEventListener('submit', async (event) => {
     status.textContent = 'Unable to request that stay. Check your dates and try again.';
   } finally {
     button.disabled = false;
+    bookNowButtons.forEach(action => { action.disabled = false; });
   }
 });
 
