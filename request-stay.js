@@ -82,7 +82,7 @@ bookingForm.addEventListener('submit', async (event) => {
   status.textContent = 'Sending your booking request…';
   try {
     const { campground, campsite } = bookingForm.elements;
-    const { error } = await supabase.rpc('request_campsite_booking', {
+    const { data: bookingId, error } = await supabase.rpc('request_campsite_booking', {
       p_listing: camper.value,
       p_check_in: arrival.value,
       p_check_out: departure.value,
@@ -107,9 +107,9 @@ bookingForm.addEventListener('submit', async (event) => {
     }
     if (error) throw error;
     const guestPortal = document.createElement('a');
-    guestPortal.href = 'guest-portal.html';
-    guestPortal.textContent = 'View your stays';
-    status.replaceChildren('Request submitted. Your host will review your dates and campsite. ', guestPortal);
+    guestPortal.href = 'guest-portal.html#stay-' + bookingId;
+    guestPortal.textContent = 'View booking status';
+    status.replaceChildren('Your booking request is on file. ', guestPortal);
     arrival.value = '';
     departure.value = '';
     updateEstimate();

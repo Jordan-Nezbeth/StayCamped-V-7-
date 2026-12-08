@@ -36,6 +36,10 @@ try {
 
     status.textContent = data.length ? '' : 'You haven’t requested a stay yet.';
     requests.replaceChildren(...data.map(renderRequest));
+    const requestedCard = document.getElementById(window.location.hash.slice(1));
+    if (requestedCard && requests.contains(requestedCard)) {
+      requestedCard.focus();
+    }
     await verifyTestCheckout(session);
   }
 } catch {
@@ -127,6 +131,8 @@ async function addTestCheckout(card, booking, subtotalCents) {
 function renderRequest(booking) {
   const card = document.createElement('article');
   card.className = 'card';
+  card.id = 'stay-' + booking.id;
+  card.tabIndex = -1;
   const title = document.createElement('h2');
   title.textContent = booking.camper_title || 'Camper stay';
   const dates = document.createElement('p');
