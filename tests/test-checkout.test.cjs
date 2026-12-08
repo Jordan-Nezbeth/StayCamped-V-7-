@@ -1,0 +1,100 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const checkout = require('../api/test-checkout.js');
+
+const renterId = '00000000-0000-4000-8000-000000000001';
+const bookingId = '00000000-0000-4000-8000-000000000002';
+const origin = 'https://fixture.vercel.app';
+const quote = { bookingId, expectedFeeCents: 800, expectedTotalCents: 21300 };
+
+function setPreviewEnvironment(t, overrides = {}) {
+  const values = {
+    VERCEL_ENV: 'preview',
+    VERCEL_URL: 'fixture.vercel.app',
+    VERCEL_BRANCH_URL: 'fixture-branch.vercel.app',
+    STAYCAMPED_STRIPE_TEST_KEY: 'sk_test_fixture',
+    STAYCAMPED_SUPABASE_PUBLISHABLE_KEY: 'fixture',
+    STAYCAMPED_TEST_BOOKING_FEE_CENTS: '800',
+    ...overrides,
+  };
+  for (const [name, value] of Object.entries(values)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+}
+
+function call(method, body, requestOrigin = origin) {
+  return checkout({
+    method,
+    body,
+    headers: { origin: requestOrigin, authorization: 'Bearer fixture' },
+  }, {
+    setHeader() {},
+    status(code) { this.code = code; return this; },
+    json(body) { return { code: this.code, body }; },
+  });
+}
+
+function mockQuote(t) {
+  const now = Date.now();
+  return t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.endsWith('/auth/v1/user')) return Response.json({ id: renterId });
+    if (url.includes('/rest/v1/booking_requests?')) {
+      const filters = new URL(url).searchParams;
+      assert.equal(filters.get('renter_id'), 'eq.' + renterId);
+      assert.equal(filters.get('status'), 'eq.accepted');
+      assert.equal(filters.get('cancellation_requested_at'), 'is.null');
+      return Response.json([{
+        check_in: new Date(now + 86_400_000).toISOString().slice(0, 10),
+        check_out: new Date(now + 3 * 86_400_000).toISOString().slice(0, 10),
+        nightly_price: 90,
+        delivery_setup_cents: 2500,
+      }]);
+    }
+    assert.equal(url, 'https://api.stripe.com/v1/checkout/sessions');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.Authorization, 'Bearer sk_test_fixture');
+    assert.ok(options.headers['Idempotency-Key'].endsWith(bookingId));
+    assert.equal(options.body.get('line_items[0][quantity]'), '2');
+    assert.equal(options.body.get('line_items[1][price_data][unit_amount]'), '2500');
+    assert.equal(options.body.get('line_items[2][price_data][unit_amount]'), '800');
+    assert.equal(options.body.get('success_url'), origin + '/guest-portal.html?test_checkout={CHECKOUT_SESSION_ID}');
+    return Response.json({ livemode: false, url: 'https://checkout.stripe.com/fixture' });
+  });
+}
+
+test('production disables test checkout even with configured test credentials', async t => {
+  setPreviewEnvironment(t, { VERCEL_ENV: 'production' });
+  const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('No external call expected'));
+  assert.deepEqual(await call('GET'), { code: 200, body: { enabled: false } });
+  assert.equal((await call('POST', quote)).code, 503);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('preview refuses to use a live Stripe key', async t => {
+  setPreviewEnvironment(t, { STAYCAMPED_STRIPE_TEST_KEY: 'sk_live_fixture' });
+  assert.deepEqual(await call('GET'), { code: 200, body: { enabled: false } });
+  assert.equal((await call('POST', quote)).code, 503);
+});
+
+test('preview sends the verified booking fee and quote to Stripe test checkout', async t => {
+  setPreviewEnvironment(t);
+  const fetch = mockQuote(t);
+  assert.deepEqual(await call('GET'), { code: 200, body: { enabled: true, feeCents: 800 } });
+  assert.deepEqual(await call('POST', quote), {
+    code: 200,
+    body: { url: 'https://checkout.stripe.com/fixture' },
+  });
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('preview stops if the displayed booking fee has changed', async t => {
+  setPreviewEnvironment(t);
+  const fetch = mockQuote(t);
+  assert.equal((await call('POST', { ...quote, expectedFeeCents: 700 })).code, 409);
+  assert.equal(fetch.mock.callCount(), 2);
+});
