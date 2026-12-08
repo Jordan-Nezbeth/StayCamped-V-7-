@@ -145,7 +145,8 @@ function renderRequest(booking) {
       + ' · Subtotal before taxes, fees, or deposit '
       + dollars.format((camperCents + booking.delivery_setup_cents) / 100);
     card.append(quote);
-    if (!booking.cancellation_requested_by) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!booking.cancellation_requested_by && booking.check_out > today) {
       card.append(checkoutControls);
       void addTestCheckout(checkoutControls, booking, camperCents + booking.delivery_setup_cents);
     }
