@@ -35,13 +35,18 @@ signIn.addEventListener('submit', async (event) => {
 });
 
 bookingForm.addEventListener('input', updateEstimate);
+updateEstimate();
 
 function updateEstimate() {
   const { arrival, departure } = bookingForm.elements;
+  arrival.min = new Date().toISOString().slice(0, 10);
+  const earliestArrival = arrival.value >= arrival.min ? arrival.value : arrival.min;
+  departure.min = new Date(Date.parse(earliestArrival) + 86_400_000).toISOString().slice(0, 10);
+
   const nights = (departure.valueAsNumber - arrival.valueAsNumber) / 86_400_000;
   const rate = Number(selectedCamper?.price_per_night);
 
-  if (!Number.isInteger(nights) || nights < 1 || !Number.isFinite(rate)) {
+  if (arrival.value < arrival.min || !Number.isInteger(nights) || nights < 1 || !Number.isFinite(rate)) {
     estimate.textContent = 'Select your dates to estimate the camper rental.';
     return;
   }
@@ -54,7 +59,13 @@ function updateEstimate() {
 bookingForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const { camper, arrival, departure } = bookingForm.elements;
-  if (departure.value <= arrival.value) {
+  updateEstimate();
+  if (arrival.value < arrival.min) {
+    status.textContent = 'Choose a check-in date today or later.';
+    arrival.focus();
+    return;
+  }
+  if (departure.value < departure.min) {
     status.textContent = 'Choose a check-out date after check-in.';
     return;
   }
