@@ -70,6 +70,22 @@ bookingForm.addEventListener('submit', async (event) => {
       p_campground: campground.value.trim(),
       p_campsite: campsite.value.trim(),
     });
+    if (error?.code === 'P0001') {
+      switch (error.message) {
+        case 'This camper is unavailable for booking.':
+          status.textContent = 'This camper is no longer accepting requests. Refresh the camper list to choose another.';
+          return;
+        case 'A request already exists for those dates with different campsite details.':
+          status.textContent = 'You already requested these dates for a different campsite. Check Your Stays before trying again.';
+          return;
+        case 'Enter the campground name and campsite number.':
+          status.textContent = 'Enter the campground name and campsite number.';
+          return;
+        case 'Sign in and choose valid stay dates.':
+          status.textContent = 'Check that you’re signed in, then choose a check-in date today or later and a check-out date after it.';
+          return;
+      }
+    }
     if (error) throw error;
     const guestPortal = document.createElement('a');
     guestPortal.href = 'guest-portal.html';
@@ -194,6 +210,11 @@ async function loadCampers() {
   catalogStatus.textContent = data.length ? '' : 'Check back for camper listings.';
   if (currentCamper) {
     openBooking(currentCamper, document.getElementById('camper-' + currentCamper.id));
+  } else if (selectedCamper) {
+    selectedCamper = undefined;
+    catalogStatus.textContent = data.length
+      ? 'That camper is no longer accepting requests. Choose another camper from the list.'
+      : 'That camper is no longer accepting requests. Check back for camper listings.';
   } else if (window.location.hash === '#renter-sign-in') {
     if (signedIn) {
       const checkout = new URLSearchParams(window.location.search).get('test_checkout');
