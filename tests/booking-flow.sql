@@ -60,6 +60,22 @@ begin
   if public.confirm_setup_with_quote(adjacent_booking, '3–5 p.m.', 2000) is distinct from 'accepted' then
     raise exception 'Checkout and check-in on the same date should be allowed.';
   end if;
+
+  perform set_config('request.jwt.claim.sub', renter_id::text, true);
+  if public.request_booking_cancellation(first_booking) is distinct from 'guest' then
+    raise exception 'The guest should be able to request cancellation.';
+  end if;
+  perform set_config('request.jwt.claim.sub', host_id::text, true);
+  if public.request_booking_cancellation(first_booking) is distinct from 'guest'
+      or public.request_booking_cancellation(adjacent_booking) is distinct from 'host' then
+    raise exception 'Cancellation must retain the first requester and allow the host to initiate a request.';
+  end if;
+  if not exists (
+    select 1 from public.booking_requests where id = first_booking
+      and status = 'accepted' and cancellation_requested_at is not null and cancellation_requested_by = 'guest'
+  ) then
+    raise exception 'A cancellation request must keep the dates reserved until resolved.';
+  end if;
 end;
 $$;
 

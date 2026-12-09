@@ -2,6 +2,8 @@ import { supabase } from './loadListings.js';
 
 export function addCancellationRequest(card, booking, onRequested) {
   if (booking.status !== 'accepted') return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (!booking.cancellation_requested_by && booking.check_out <= today) return;
 
   const notice = document.createElement('p');
   notice.setAttribute('role', 'status');
