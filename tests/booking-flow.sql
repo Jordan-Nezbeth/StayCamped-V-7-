@@ -9,6 +9,7 @@ declare
   first_booking uuid;
   overlapping_booking uuid;
   adjacent_booking uuid;
+  withdrawn_booking uuid;
   arrival date := current_date + 30;
 begin
   insert into auth.users (id) values (host_id), (renter_id);
@@ -28,7 +29,17 @@ begin
     raise exception 'The request must retain its campground and campsite.';
   end if;
   overlapping_booking := public.request_campsite_booking(camper_id, arrival + 1, arrival + 3, 'Test campground', '15');
-  adjacent_booking := public.request_campsite_booking(camper_id, arrival + 2, arrival + 4, 'Test campground', '16');
+  withdrawn_booking := public.request_campsite_booking(camper_id, arrival + 2, arrival + 4, 'Test campground', '16');
+  perform public.withdraw_pending_booking(withdrawn_booking);
+  perform public.withdraw_pending_booking(withdrawn_booking);
+  adjacent_booking := public.request_campsite_booking(camper_id, arrival + 2, arrival + 4, 'Test campground', '17');
+  if adjacent_booking = withdrawn_booking or not exists (
+    select 1 from public.booking_requests where id = withdrawn_booking and status = 'withdrawn' and campsite = '16'
+  ) or not exists (
+    select 1 from public.booking_requests where id = adjacent_booking and status = 'pending' and campsite = '17'
+  ) then
+    raise exception 'After withdrawal, the guest must be able to submit a fresh request for the same dates.';
+  end if;
 
   perform set_config('request.jwt.claim.sub', host_id::text, true);
   if public.confirm_setup_with_quote(first_booking, '3–5 p.m.', 0) is distinct from 'accepted' then
