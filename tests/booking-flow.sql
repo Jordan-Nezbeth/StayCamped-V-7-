@@ -42,6 +42,26 @@ begin
   end if;
 
   perform set_config('request.jwt.claim.sub', host_id::text, true);
+  if public.set_marketplace_camper_paused(camper_id, true) is distinct from true then
+    raise exception 'The host should be able to pause a camper.';
+  end if;
+  if exists (select 1 from public.browse_camper_catalog() where id = camper_id) then
+    raise exception 'A paused camper should be removed from the catalog.';
+  end if;
+  perform set_config('request.jwt.claim.sub', renter_id::text, true);
+  begin
+    perform public.request_campsite_booking(camper_id, arrival + 5, arrival + 7, 'Test campground', '18');
+    raise exception 'A paused camper accepted a new request.';
+  exception when raise_exception then
+    if sqlerrm <> 'This camper is unavailable for booking.' then
+      raise;
+    end if;
+  end;
+  if public.request_campsite_booking(camper_id, arrival, arrival + 2, 'Test campground', '12')
+      is distinct from first_booking then
+    raise exception 'A retry for an existing request must still work while paused.';
+  end if;
+  perform set_config('request.jwt.claim.sub', host_id::text, true);
   if public.confirm_setup_with_quote(first_booking, '3–5 p.m.', 0) is distinct from 'accepted' then
     raise exception 'The host should be able to accept with delivery included.';
   end if;
@@ -70,6 +90,12 @@ begin
   end if;
   if public.confirm_setup_with_quote(adjacent_booking, '3–5 p.m.', 2000) is distinct from 'accepted' then
     raise exception 'Checkout and check-in on the same date should be allowed.';
+  end if;
+  if public.set_marketplace_camper_paused(camper_id, false) is distinct from false then
+    raise exception 'The host should be able to resume a camper.';
+  end if;
+  if not exists (select 1 from public.browse_camper_catalog() where id = camper_id) then
+    raise exception 'Resuming a camper should restore it to the catalog.';
   end if;
 
   perform set_config('request.jwt.claim.sub', renter_id::text, true);
