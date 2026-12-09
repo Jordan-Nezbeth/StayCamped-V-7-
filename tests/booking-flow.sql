@@ -65,6 +65,17 @@ begin
   if public.confirm_setup_with_quote(first_booking, '3–5 p.m.', 0) is distinct from 'accepted' then
     raise exception 'The host should be able to accept with delivery included.';
   end if;
+  if public.confirm_setup_with_quote(first_booking, '3–5 p.m.', 0) is distinct from 'accepted' then
+    raise exception 'Retrying the same host confirmation should return the accepted status.';
+  end if;
+  begin
+    perform public.confirm_setup_with_quote(first_booking, '4–6 p.m.', 2000);
+    raise exception 'An accepted setup quote was changed.';
+  exception when raise_exception then
+    if sqlerrm <> 'The accepted quote cannot be changed.' then
+      raise;
+    end if;
+  end;
   if not exists (
     select 1 from public.booking_requests where id = first_booking
       and status = 'accepted' and setup_window = '3–5 p.m.' and delivery_setup_cents = 0
