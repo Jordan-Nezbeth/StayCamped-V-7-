@@ -109,6 +109,29 @@ test('included delivery preserves the booking fee without adding a delivery char
   assert.equal(fetch.mock.callCount(), 3);
 });
 
+test('preview opens no Stripe session when the booking is ineligible or the stay has ended', async t => {
+  setPreviewEnvironment(t);
+  let bookings = [];
+  const fetch = t.mock.method(globalThis, 'fetch', async url => {
+    if (url.endsWith('/auth/v1/user')) return Response.json({ id: renterId });
+    assert.ok(url.includes('/rest/v1/booking_requests?'));
+    const filters = new URL(url).searchParams;
+    assert.equal(filters.get('id'), 'eq.' + bookingId);
+    assert.equal(filters.get('status'), 'eq.accepted');
+    assert.equal(filters.get('setup_window'), 'not.is.null');
+    assert.equal(filters.get('cancellation_requested_at'), 'is.null');
+    return Response.json(bookings);
+  });
+
+  assert.equal((await call('POST', quote)).code, 404);
+  bookings = [{ check_in: '2020-01-01', check_out: '2020-01-03', nightly_price: 90, delivery_setup_cents: 2500 }];
+  assert.deepEqual(await call('POST', quote), {
+    code: 409,
+    body: { error: 'Test checkout has closed for this stay.' },
+  });
+  assert.equal(fetch.mock.callCount(), 4);
+});
+
 test('checkout return reports a paid test session only for its renter', async t => {
   setPreviewEnvironment(t);
   const sessionId = 'cs_test_fixture';
