@@ -1,0 +1,68 @@
+-- Run as a database administrator. Fixtures are created and rolled back together.
+begin;
+
+do $$
+declare
+  host_id uuid := gen_random_uuid();
+  renter_id uuid := gen_random_uuid();
+  camper_id uuid := gen_random_uuid();
+  first_booking uuid;
+  overlapping_booking uuid;
+  adjacent_booking uuid;
+  arrival date := current_date + 30;
+begin
+  insert into auth.users (id) values (host_id), (renter_id);
+  insert into public."Listings" (id, owner_id, title, location, price_per_night, marketplace_published_at)
+  values (camper_id, host_id, 'Booking test fixture', 'Test campground', 70, now());
+
+  perform set_config('request.jwt.claim.sub', renter_id::text, true);
+  first_booking := public.request_campsite_booking(camper_id, arrival, arrival + 2, 'Test campground', '12');
+  if public.request_campsite_booking(camper_id, arrival, arrival + 2, 'Test campground', '12')
+      is distinct from first_booking then
+    raise exception 'A retry should return the original booking.';
+  end if;
+  if not exists (
+    select 1 from public.booking_requests where id = first_booking
+      and status = 'pending' and campground = 'Test campground' and campsite = '12'
+  ) then
+    raise exception 'The request must retain its campground and campsite.';
+  end if;
+  overlapping_booking := public.request_campsite_booking(camper_id, arrival + 1, arrival + 3, 'Test campground', '15');
+  adjacent_booking := public.request_campsite_booking(camper_id, arrival + 2, arrival + 4, 'Test campground', '16');
+
+  perform set_config('request.jwt.claim.sub', host_id::text, true);
+  if public.confirm_setup_with_quote(first_booking, '3–5 p.m.', 0) is distinct from 'accepted' then
+    raise exception 'The host should be able to accept with delivery included.';
+  end if;
+  if not exists (
+    select 1 from public.booking_requests where id = first_booking
+      and status = 'accepted' and setup_window = '3–5 p.m.' and delivery_setup_cents = 0
+  ) then
+    raise exception 'Acceptance must retain the setup window and zero-dollar quote.';
+  end if;
+  begin
+    perform public.confirm_setup_with_quote(overlapping_booking, '3–5 p.m.', 2000);
+    raise exception 'The overlapping request was accepted.';
+  exception when raise_exception then
+    if sqlerrm <> 'An accepted stay already overlaps those dates.' then
+      raise;
+    end if;
+  end;
+  if not exists (
+    select 1 from public.booking_requests where id = overlapping_booking
+      and status = 'pending' and setup_window is null and delivery_setup_cents is null
+  ) then
+    raise exception 'Overlap rejection must leave the request pending without a quote.';
+  end if;
+  if public.decide_booking(overlapping_booking, false) is distinct from 'declined' then
+    raise exception 'The host should be able to decline a pending request.';
+  end if;
+  if public.confirm_setup_with_quote(adjacent_booking, '3–5 p.m.', 2000) is distinct from 'accepted' then
+    raise exception 'Checkout and check-in on the same date should be allowed.';
+  end if;
+end;
+$$;
+
+rollback;
+
+select 'Booking flow passed' as result;
