@@ -39,7 +39,7 @@ function call(method, body, requestOrigin = origin) {
   });
 }
 
-function mockQuote(t, deliveryCents = 2500) {
+function mockQuote(t, { deliveryCents = 2500, createSession } = {}) {
   const now = Date.now();
   return t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url.endsWith('/auth/v1/user')) return Response.json({ id: renterId });
@@ -66,6 +66,7 @@ function mockQuote(t, deliveryCents = 2500) {
       .map(([, amount]) => Number(amount));
     assert.deepEqual(lineItems, deliveryCents ? [9000, deliveryCents, 800] : [9000, 800]);
     assert.equal(options.body.get('success_url'), origin + '/guest-portal.html?test_checkout={CHECKOUT_SESSION_ID}');
+    if (createSession) return createSession(options);
     return Response.json({ livemode: false, url: 'https://checkout.stripe.com/fixture' });
   });
 }
@@ -104,9 +105,34 @@ test('preview stops if the displayed booking fee has changed', async t => {
 
 test('included delivery preserves the booking fee without adding a delivery charge', async t => {
   setPreviewEnvironment(t);
-  const fetch = mockQuote(t, 0);
+  const fetch = mockQuote(t, { deliveryCents: 0 });
   assert.equal((await call('POST', { ...quote, expectedTotalCents: 18800 })).code, 200);
   assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('retry after a lost Stripe response reuses the same checkout request', async t => {
+  setPreviewEnvironment(t);
+  const submissions = [];
+  mockQuote(t, {
+    createSession(options) {
+      submissions.push({
+        key: options.headers['Idempotency-Key'],
+        body: options.body.toString(),
+      });
+      if (submissions.length === 1) throw new Error('Stripe response was lost');
+      return Response.json({ livemode: false, url: 'https://checkout.stripe.com/fixture' });
+    },
+  });
+  assert.deepEqual(await call('POST', quote), {
+    code: 502,
+    body: { error: 'Test checkout is temporarily unavailable.' },
+  });
+  assert.deepEqual(await call('POST', quote), {
+    code: 200,
+    body: { url: 'https://checkout.stripe.com/fixture' },
+  });
+  assert.equal(submissions.length, 2);
+  assert.deepEqual(submissions[1], submissions[0]);
 });
 
 test('preview opens no Stripe session when the booking is ineligible or the stay has ended', async t => {
