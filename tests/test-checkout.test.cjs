@@ -39,7 +39,7 @@ function call(method, body, requestOrigin = origin) {
   });
 }
 
-function mockQuote(t) {
+function mockQuote(t, deliveryCents = 2500) {
   const now = Date.now();
   return t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url.endsWith('/auth/v1/user')) return Response.json({ id: renterId });
@@ -48,11 +48,12 @@ function mockQuote(t) {
       assert.equal(filters.get('renter_id'), 'eq.' + renterId);
       assert.equal(filters.get('status'), 'eq.accepted');
       assert.equal(filters.get('cancellation_requested_at'), 'is.null');
+      assert.equal(filters.get('delivery_setup_cents'), 'not.is.null');
       return Response.json([{
         check_in: new Date(now + 86_400_000).toISOString().slice(0, 10),
         check_out: new Date(now + 3 * 86_400_000).toISOString().slice(0, 10),
         nightly_price: 90,
-        delivery_setup_cents: 2500,
+        delivery_setup_cents: deliveryCents,
       }]);
     }
     assert.equal(url, 'https://api.stripe.com/v1/checkout/sessions');
@@ -60,8 +61,10 @@ function mockQuote(t) {
     assert.equal(options.headers.Authorization, 'Bearer sk_test_fixture');
     assert.ok(options.headers['Idempotency-Key'].endsWith(bookingId));
     assert.equal(options.body.get('line_items[0][quantity]'), '2');
-    assert.equal(options.body.get('line_items[1][price_data][unit_amount]'), '2500');
-    assert.equal(options.body.get('line_items[2][price_data][unit_amount]'), '800');
+    const lineItems = [...options.body.entries()]
+      .filter(([field]) => field.endsWith('[unit_amount]'))
+      .map(([, amount]) => Number(amount));
+    assert.deepEqual(lineItems, deliveryCents ? [9000, deliveryCents, 800] : [9000, 800]);
     assert.equal(options.body.get('success_url'), origin + '/guest-portal.html?test_checkout={CHECKOUT_SESSION_ID}');
     return Response.json({ livemode: false, url: 'https://checkout.stripe.com/fixture' });
   });
@@ -97,6 +100,13 @@ test('preview stops if the displayed booking fee has changed', async t => {
   const fetch = mockQuote(t);
   assert.equal((await call('POST', { ...quote, expectedFeeCents: 700 })).code, 409);
   assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('included delivery preserves the booking fee without adding a delivery charge', async t => {
+  setPreviewEnvironment(t);
+  const fetch = mockQuote(t, 0);
+  assert.equal((await call('POST', { ...quote, expectedTotalCents: 18800 })).code, 200);
+  assert.equal(fetch.mock.callCount(), 3);
 });
 
 test('checkout return reports a paid test session only for its renter', async t => {
