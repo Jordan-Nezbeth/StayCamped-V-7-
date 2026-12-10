@@ -23,8 +23,16 @@ try {
 
   if (!session) {
     signIn.hidden = false;
+    const returnParams = new URLSearchParams();
     if (/^cs_test_[a-zA-Z0-9_]{1,200}$/.test(returnedCheckout ?? '')) {
-      signIn.querySelector('a').href = 'book-a-stay.html?test_checkout=' + returnedCheckout + '#renter-sign-in';
+      returnParams.set('test_checkout', returnedCheckout);
+    }
+    const stay = window.location.hash.slice(1);
+    if (/^stay-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(stay)) {
+      returnParams.set('stay', stay);
+    }
+    if (returnParams.size) {
+      signIn.querySelector('a').href = 'book-a-stay.html?' + returnParams + '#renter-sign-in';
     }
     status.textContent = 'Sign in to see where each booking stands.';
   } else {

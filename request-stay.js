@@ -221,11 +221,14 @@ async function loadCampers() {
   signedIn = Boolean(session);
   const portalSignIn = !selectedCamper && window.location.hash === '#renter-sign-in';
   if (portalSignIn && signedIn) {
-    const checkout = new URLSearchParams(window.location.search).get('test_checkout');
+    const params = new URLSearchParams(window.location.search);
+    const checkout = params.get('test_checkout');
     const checkoutQuery = /^cs_test_[a-zA-Z0-9_]{1,200}$/.test(checkout ?? '')
       ? '?test_checkout=' + checkout
       : '';
-    window.location.replace('guest-portal.html' + checkoutQuery);
+    const stay = params.get('stay');
+    const stayFragment = /^stay-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(stay ?? '') ? '#' + stay : '';
+    window.location.replace('guest-portal.html' + checkoutQuery + stayFragment);
     return;
   }
   if (portalSignIn) {
