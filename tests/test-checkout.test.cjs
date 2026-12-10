@@ -5,6 +5,7 @@ const checkout = require('../api/test-checkout.js');
 const renterId = '00000000-0000-4000-8000-000000000001';
 const bookingId = '00000000-0000-4000-8000-000000000002';
 const origin = 'https://fixture.vercel.app';
+const productionOrigin = 'https://fixture-production.vercel.app';
 const quote = { bookingId, expectedFeeCents: 800, expectedTotalCents: 21300 };
 
 function setPreviewEnvironment(t, overrides = {}) {
@@ -12,6 +13,7 @@ function setPreviewEnvironment(t, overrides = {}) {
     VERCEL_ENV: 'preview',
     VERCEL_URL: 'fixture.vercel.app',
     VERCEL_BRANCH_URL: 'fixture-branch.vercel.app',
+    VERCEL_PROJECT_PRODUCTION_URL: 'fixture-production.vercel.app',
     STAYCAMPED_STRIPE_TEST_KEY: 'sk_test_fixture',
     STAYCAMPED_SUPABASE_PUBLISHABLE_KEY: 'fixture',
     STAYCAMPED_TEST_BOOKING_FEE_CENTS: '800',
@@ -79,13 +81,19 @@ test('production enables an explicitly configured test checkout without acceptin
   assert.equal(fetch.mock.callCount(), 3);
 
   process.env.STAYCAMPED_STRIPE_TEST_KEY = 'sk_live_fixture';
-  assert.deepEqual(await call('GET'), { code: 200, body: { enabled: false } });
+  assert.deepEqual(await call('GET'), {
+    code: 200,
+    body: { enabled: false, missing: ['stripeTestKey'] },
+  });
   assert.equal((await call('POST', quote, productionOrigin)).code, 503);
 });
 
 test('preview refuses to use a live Stripe key', async t => {
   setPreviewEnvironment(t, { STAYCAMPED_STRIPE_TEST_KEY: 'sk_live_fixture' });
-  assert.deepEqual(await call('GET'), { code: 200, body: { enabled: false } });
+  assert.deepEqual(await call('GET'), {
+    code: 200,
+    body: { enabled: false, missing: ['stripeTestKey'] },
+  });
   assert.equal((await call('POST', quote)).code, 503);
 });
 
@@ -98,7 +106,15 @@ test('preview checkout remains disabled if any required setting is absent', asyn
     await t.test(name, async subtest => {
       setPreviewEnvironment(subtest, { [name]: '' });
       const fetch = subtest.mock.method(globalThis, 'fetch', () => assert.fail('No external call expected'));
-      assert.deepEqual(await call('GET'), { code: 200, body: { enabled: false } });
+      const expected = {
+        STAYCAMPED_STRIPE_TEST_KEY: 'stripeTestKey',
+        STAYCAMPED_SUPABASE_PUBLISHABLE_KEY: 'supabasePublishableKey',
+        STAYCAMPED_TEST_BOOKING_FEE_CENTS: 'bookingFee',
+      };
+      assert.deepEqual(await call('GET'), {
+        code: 200,
+        body: { enabled: false, missing: [expected[name]] },
+      });
       assert.equal((await call('POST', quote)).code, 503);
       assert.equal(fetch.mock.callCount(), 0);
     });
