@@ -15,7 +15,7 @@ module.exports = async function testCheckout(req, res) {
     && /^(sk|rk)_test_/.test(stripeKey ?? '')
     && Boolean(supabaseKey)
     && /^\d{1,6}$/.test(configuredFee) && fee > 0
-    && vercelHost.test(previewHost);
+    && vercelHost.test(checkoutHost);
 
   if (req.method === 'GET') return res.status(200).json(enabled ? { enabled, feeCents: fee } : { enabled });
   if (req.method !== 'POST') {
@@ -25,11 +25,11 @@ module.exports = async function testCheckout(req, res) {
   if (!enabled) return res.status(503).json({ error: 'Test checkout is unavailable.' });
 
   const origin = req.headers.origin;
-  const allowedOrigins = [previewHost, branchHost]
+  const allowedOrigins = [previewHost, branchHost, productionHost]
     .filter((host) => vercelHost.test(host))
     .map((host) => 'https://' + host);
   if (!allowedOrigins.includes(origin)) {
-    return res.status(403).json({ error: 'Use the preview site to start checkout.' });
+    return res.status(403).json({ error: 'Use this Stay Camped site to start checkout.' });
   }
   const authorization = req.headers.authorization;
   if (!/^Bearer [^\s]+$/.test(authorization ?? '')) return res.status(401).json({ error: 'Sign in again.' });
@@ -132,7 +132,7 @@ module.exports = async function testCheckout(req, res) {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + stripeKey,
-        'Idempotency-Key': 'staycamped-preview-v2-' + previewHost + '-' + bookingId,
+        'Idempotency-Key': 'staycamped-test-v3-' + checkoutHost + '-' + bookingId,
       },
       body,
       signal: AbortSignal.timeout(10000),
@@ -140,7 +140,7 @@ module.exports = async function testCheckout(req, res) {
     if (session.status === 400 || session.status === 409) {
       const failure = await session.json();
       if (failure.error?.type === 'idempotency_error') {
-        return res.status(409).json({ error: 'Reopen checkout from the preview link you originally used.' });
+        return res.status(409).json({ error: 'Reopen checkout from the Stay Camped link you originally used.' });
       }
     }
     if (!session.ok) return res.status(502).json({ error: 'Could not start Stripe test checkout.' });
