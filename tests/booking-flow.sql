@@ -11,12 +11,35 @@ declare
   adjacent_booking uuid;
   withdrawn_booking uuid;
   arrival date := current_date + 30;
+  visible_camper record;
 begin
   insert into auth.users (id) values (host_id), (renter_id);
-  insert into public."Listings" (id, owner_id, title, location, price_per_night, marketplace_published_at)
-  values (camper_id, host_id, 'Booking test fixture', 'Test campground', 70, now());
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', host_id::text, 'role', 'authenticated', 'is_anonymous', false)::text,
+    true
+  );
+  perform set_config('request.jwt.claim.sub', host_id::text, true);
+  perform public.publish_camper_with_photos(
+    camper_id,
+    'Booking test fixture',
+    'Test campground',
+    70,
+    'Published by the host-flow regression test.',
+    array['https://example.com/camper-front.jpg', 'https://example.com/camper-inside.jpg']
+  );
+  if not exists (
+    select 1 from public.host_marketplace_campers()
+    where id = camper_id and title = 'Booking test fixture' and paused = false
+  ) then
+    raise exception 'The host must see the camper after publishing it.';
+  end if;
 
   perform set_config('request.jwt.claim.sub', renter_id::text, true);
+  select * into visible_camper from public.browse_camper_catalog() where id = camper_id;
+  if not found or visible_camper.is_owned or cardinality(visible_camper.photo_urls) <> 2 then
+    raise exception 'A renter must discover the published camper and both photos.';
+  end if;
   first_booking := public.request_campsite_booking(camper_id, arrival, arrival + 2, 'Test campground', '12');
   if public.request_campsite_booking(camper_id, arrival, arrival + 2, 'Test campground', '12')
       is distinct from first_booking then
