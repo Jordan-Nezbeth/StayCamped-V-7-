@@ -85,6 +85,22 @@ test('preview refuses to use a live Stripe key', async t => {
   assert.equal((await call('POST', quote)).code, 503);
 });
 
+test('preview checkout remains disabled if any required setting is absent', async t => {
+  for (const name of [
+    'STAYCAMPED_STRIPE_TEST_KEY',
+    'STAYCAMPED_SUPABASE_PUBLISHABLE_KEY',
+    'STAYCAMPED_TEST_BOOKING_FEE_CENTS',
+  ]) {
+    await t.test(name, async subtest => {
+      setPreviewEnvironment(subtest, { [name]: '' });
+      const fetch = subtest.mock.method(globalThis, 'fetch', () => assert.fail('No external call expected'));
+      assert.deepEqual(await call('GET'), { code: 200, body: { enabled: false } });
+      assert.equal((await call('POST', quote)).code, 503);
+      assert.equal(fetch.mock.callCount(), 0);
+    });
+  }
+});
+
 test('preview sends the verified booking fee and quote to Stripe test checkout', async t => {
   setPreviewEnvironment(t);
   const fetch = mockQuote(t);
