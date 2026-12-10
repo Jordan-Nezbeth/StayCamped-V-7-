@@ -2,7 +2,6 @@ const stripeSessions = 'https://api.stripe.com/v1/checkout/sessions';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const vercelHost = /^[a-z0-9-]+\.vercel\.app$/;
 const supabase = 'https://vqoirfycaqbaknfetdxj.supabase.co';
-// Public production checkout remains test-only until launch payment credentials are approved.
 
 module.exports = async function testCheckout(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -12,13 +11,24 @@ module.exports = async function testCheckout(req, res) {
   const fee = Number(configuredFee);
   const previewHost = process.env.VERCEL_URL ?? '';
   const branchHost = process.env.VERCEL_BRANCH_URL ?? '';
-  const enabled = process.env.VERCEL_ENV === 'preview'
-    && /^(sk|rk)_test_/.test(stripeKey ?? '')
-    && Boolean(supabaseKey)
-    && /^\d{1,6}$/.test(configuredFee) && fee > 0
-    && vercelHost.test(checkoutHost);
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? '';
+  const environment = process.env.VERCEL_ENV;
+  const checkoutHost = environment === 'production' ? productionHost : previewHost;
+  const requirements = {
+    deploymentEnvironment: environment === 'preview' || environment === 'production',
+    stripeTestKey: /^(sk|rk)_test_/.test(stripeKey ?? ''),
+    supabasePublishableKey: Boolean(supabaseKey),
+    bookingFee: /^\d{1,6}$/.test(configuredFee) && fee > 0,
+    deploymentHost: vercelHost.test(checkoutHost),
+  };
+  const missing = Object.entries(requirements)
+    .filter(([, configured]) => !configured)
+    .map(([name]) => name);
+  const enabled = missing.length === 0;
 
-  if (req.method === 'GET') return res.status(200).json(enabled ? { enabled, feeCents: fee } : { enabled });
+  if (req.method === 'GET') {
+    return res.status(200).json(enabled ? { enabled, feeCents: fee } : { enabled, missing });
+  }
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method unavailable.' });
