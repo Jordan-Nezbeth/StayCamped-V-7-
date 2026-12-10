@@ -94,9 +94,13 @@ bookingForm.addEventListener('submit', async (event) => {
         case 'This camper is unavailable for booking.':
           status.textContent = 'This camper is no longer accepting requests. Refresh the camper list to choose another.';
           return;
-        case 'A request already exists for those dates with different campsite details.':
-          status.textContent = 'You already requested these dates for a different campsite. Check Your Stays before trying again.';
+        case 'A request already exists for those dates with different campsite details.': {
+          const guestPortal = document.createElement('a');
+          guestPortal.href = 'guest-portal.html';
+          guestPortal.textContent = 'Open Your Stays';
+          status.replaceChildren('You already requested these dates for a different campsite. ', guestPortal);
           return;
+        }
         case 'Enter the campground name and campsite number.':
           status.textContent = 'Enter the campground name and campsite number.';
           return;

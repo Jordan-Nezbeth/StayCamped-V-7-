@@ -22,6 +22,14 @@ begin
       is distinct from first_booking then
     raise exception 'A retry should return the original booking.';
   end if;
+  begin
+    perform public.request_campsite_booking(camper_id, arrival, arrival + 2, 'Test campground', '13');
+    raise exception 'A retry changed the original campsite.';
+  exception when raise_exception then
+    if sqlerrm <> 'A request already exists for those dates with different campsite details.' then
+      raise;
+    end if;
+  end;
   if not exists (
     select 1 from public.booking_requests where id = first_booking
       and status = 'pending' and campground = 'Test campground' and campsite = '12'
