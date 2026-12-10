@@ -2,6 +2,7 @@ const stripeSessions = 'https://api.stripe.com/v1/checkout/sessions';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const vercelHost = /^[a-z0-9-]+\.vercel\.app$/;
 const supabase = 'https://vqoirfycaqbaknfetdxj.supabase.co';
+// Public production checkout remains test-only until launch payment credentials are approved.
 
 module.exports = async function testCheckout(req, res) {
   res.setHeader('Cache-Control', 'no-store');
