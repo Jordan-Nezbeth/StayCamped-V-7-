@@ -39,7 +39,7 @@ function call(method, body, requestOrigin = origin) {
   });
 }
 
-function mockQuote(t, { deliveryCents = 2500, createSession } = {}) {
+function mockQuote(t, { deliveryCents = 2500, createSession, expectedOrigin = origin } = {}) {
   const now = Date.now();
   return t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url.endsWith('/auth/v1/user')) return Response.json({ id: renterId });
@@ -65,18 +65,22 @@ function mockQuote(t, { deliveryCents = 2500, createSession } = {}) {
       .filter(([field]) => field.endsWith('[unit_amount]'))
       .map(([, amount]) => Number(amount));
     assert.deepEqual(lineItems, deliveryCents ? [9000, deliveryCents, 800] : [9000, 800]);
-    assert.equal(options.body.get('success_url'), origin + '/guest-portal.html?test_checkout={CHECKOUT_SESSION_ID}');
+    assert.equal(options.body.get('success_url'), expectedOrigin + '/guest-portal.html?test_checkout={CHECKOUT_SESSION_ID}');
     if (createSession) return createSession(options);
     return Response.json({ livemode: false, url: 'https://checkout.stripe.com/fixture' });
   });
 }
 
-test('production disables test checkout even with configured test credentials', async t => {
+test('production enables an explicitly configured test checkout without accepting a live key', async t => {
   setPreviewEnvironment(t, { VERCEL_ENV: 'production' });
-  const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('No external call expected'));
+  const fetch = mockQuote(t, { expectedOrigin: productionOrigin });
+  assert.deepEqual(await call('GET'), { code: 200, body: { enabled: true, feeCents: 800 } });
+  assert.equal((await call('POST', quote, productionOrigin)).code, 200);
+  assert.equal(fetch.mock.callCount(), 3);
+
+  process.env.STAYCAMPED_STRIPE_TEST_KEY = 'sk_live_fixture';
   assert.deepEqual(await call('GET'), { code: 200, body: { enabled: false } });
-  assert.equal((await call('POST', quote)).code, 503);
-  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal((await call('POST', quote, productionOrigin)).code, 503);
 });
 
 test('preview refuses to use a live Stripe key', async t => {
