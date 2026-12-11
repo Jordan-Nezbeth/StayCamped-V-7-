@@ -12,9 +12,15 @@ const dayMs = 86_400_000;
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 const destination = new URLSearchParams(window.location.search).get('campground');
-if (destination === 'paintsville-lake') {
-  bookingForm.elements.campground.value = 'Paintsville Lake State Park';
-}
+const customCampground = document.querySelector('#custom-campground');
+const submitBooking = bookingForm.querySelector('button');
+let deliveryOptions;
+let submitting = false;
+let testFeeCents;
+fetch('/api/test-checkout').then(response => response.ok ? response.json() : null).then(config => {
+  if (config?.enabled && Number.isSafeInteger(config.feeCents)) testFeeCents = config.feeCents;
+  updateEstimate();
+}).catch(() => {});
 
 signIn.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -47,23 +53,40 @@ function updateEstimate() {
     ? earliestDeparture.toISOString().split('T')[0].replace(/^\+0*/, '')
     : '';
 
+  const { campground, otherCampground } = bookingForm.elements;
+  const quote = campground.value === 'quote';
+  const delivery = deliveryOptions?.rates[Number(campground.value)];
+  customCampground.hidden = !quote;
+  otherCampground.disabled = !quote;
+  otherCampground.required = quote;
+  submitBooking.hidden = !signedIn;
+  submitBooking.textContent = quote ? 'Request a delivery quote' : 'Request to book';
+  submitBooking.disabled = submitting || (!delivery && !quote);
+
   const nights = (departure.valueAsNumber - arrival.valueAsNumber) / dayMs;
   const rate = Number(selectedCamper?.price_per_night);
-
+  const price = delivery
+    ? 'Delivery, setup, and pickup: ' + dollars.format(delivery.cents / 100) + '.'
+    : quote ? 'Delivery quote pending.' : 'Delivery pricing is unavailable.';
   if (arrival.valueAsNumber < today || !Number.isInteger(nights) || nights < 1 || !Number.isFinite(rate)) {
-    estimate.textContent = 'Select your dates to estimate the camper rental.';
+    estimate.textContent = price + ' Select dates to see the rental total.';
     return;
   }
 
-  const subtotal = dollars.format(nights * Math.round(rate * 100) / 100);
-  const duration = nights === 1 ? '1 night' : nights + ' nights';
-  estimate.textContent = 'Camper subtotal: ' + subtotal + ' (' + duration + ' × ' + dollars.format(rate) + ').';
+  const camperCents = nights * Math.round(rate * 100);
+  estimate.textContent = 'Camper rental: ' + dollars.format(camperCents / 100) + '. ' + price
+    + (delivery ? ' Rental and delivery total: ' + dollars.format((camperCents + delivery.cents) / 100) + '.' : '');
+  if (delivery && testFeeCents !== undefined) {
+    estimate.textContent += ' Test booking fee: ' + dollars.format(testFeeCents / 100)
+      + '. Test checkout total: ' + dollars.format((camperCents + delivery.cents + testFeeCents) / 100)
+      + '. No real charge.';
+  }
 }
 
 bookingForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = bookingForm.querySelector('button');
-  if (button.disabled) return;
+  if (button.disabled || !signedIn) return;
   const { camper, arrival, departure } = bookingForm.elements;
   updateEstimate();
   if (!(arrival.valueAsNumber >= Date.parse(arrival.min))) {
@@ -77,20 +100,29 @@ bookingForm.addEventListener('submit', async (event) => {
   }
 
   const bookNowButtons = browse.querySelectorAll('.camper-book-now');
+  submitting = true;
   button.disabled = true;
   bookNowButtons.forEach(action => { action.disabled = true; });
   status.textContent = 'Sending your booking request…';
   try {
-    const { campground, campsite } = bookingForm.elements;
-    const { data: bookingId, error } = await supabase.rpc('request_campsite_booking', {
+    const { campground, otherCampground, campsite } = bookingForm.elements;
+    const quote = campground.value === 'quote';
+    const delivery = deliveryOptions?.rates[Number(campground.value)];
+    const { data: bookingId, error } = await supabase.rpc('request_priced_campsite_booking', {
       p_listing: camper.value,
       p_check_in: arrival.value,
       p_check_out: departure.value,
-      p_campground: campground.value.trim(),
+      p_campground: quote ? otherCampground.value.trim() : delivery.campground,
+      p_expected_nightly_cents: Math.round(Number(selectedCamper.price_per_night) * 100),
+      p_expected_delivery_cents: quote ? null : delivery.cents,
       p_campsite: campsite.value.trim(),
     });
     if (error?.code === 'P0001') {
       switch (error.message) {
+        case 'Pricing changed. Refresh the camper list and review the new price.':
+        case 'This campground is unavailable for delivery.':
+          status.textContent = error.message;
+          return;
         case 'This camper is unavailable for booking.':
           status.textContent = 'This camper is no longer accepting requests. Refresh the camper list to choose another.';
           return;
@@ -113,14 +145,15 @@ bookingForm.addEventListener('submit', async (event) => {
     const guestPortal = document.createElement('a');
     guestPortal.href = 'guest-portal.html#stay-' + bookingId;
     guestPortal.textContent = 'View booking status';
-    status.replaceChildren('Your booking request is on file. ', guestPortal);
+    status.replaceChildren(quote ? 'Delivery quote requested. ' : 'Booking request received. Host approval is pending. ', guestPortal);
     arrival.value = '';
     departure.value = '';
     updateEstimate();
   } catch {
     status.textContent = 'Unable to request that stay. Check your dates and try again.';
   } finally {
-    button.disabled = false;
+    submitting = false;
+    updateEstimate();
     bookNowButtons.forEach(action => { action.disabled = false; });
   }
 });
@@ -196,7 +229,7 @@ function renderCamper(camper) {
   return card;
 }
 
-function openBooking(camper, card) {
+async function openBooking(camper, card) {
   selectedCamper = camper;
   bookingForm.elements.camper.value = camper.id;
   status.textContent = '';
@@ -210,7 +243,26 @@ function openBooking(camper, card) {
     return;
   }
   signIn.hidden = signedIn;
-  bookingForm.hidden = !signedIn;
+  bookingForm.hidden = false;
+  deliveryOptions = undefined;
+  const campground = bookingForm.elements.campground;
+  campground.replaceChildren(new Option('Loading campgrounds…', ''));
+  campground.disabled = true;
+  updateEstimate();
+  const { data, error } = await supabase.rpc('camper_delivery_options', { p_listing: camper.id });
+  if (selectedCamper !== camper) return;
+  deliveryOptions = error || !data ? undefined : data;
+  const rates = deliveryOptions?.rates ?? [];
+  campground.replaceChildren(...rates.map((rate, index) => new Option(
+    rate.campground + ' · ' + dollars.format(rate.cents / 100), String(index)
+  )));
+  if (deliveryOptions?.allow_quote) campground.add(new Option('Other campground — request a quote', 'quote'));
+  if (!campground.length) campground.add(new Option('No campgrounds available', ''));
+  campground.disabled = !rates.length && !deliveryOptions?.allow_quote;
+  if (destination === 'paintsville-lake') {
+    const index = rates.findIndex(rate => rate.campground.toLowerCase().includes('paintsville lake'));
+    if (index !== -1) campground.value = String(index);
+  }
   updateEstimate();
   if (signedIn) bookingForm.elements.arrival.focus();
   else signIn.elements.email.focus();

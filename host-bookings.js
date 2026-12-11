@@ -98,7 +98,15 @@ function renderRequest(booking, userId) {
     deliveryCharge.step = '0.01';
     deliveryCharge.required = true;
     chargeLabel.append(deliveryCharge);
-    card.append(label, chargeLabel);
+    card.append(label);
+    if (booking.delivery_setup_cents === null) {
+      card.append(chargeLabel);
+    } else {
+      const price = document.createElement('p');
+      price.textContent = 'Delivery, setup, and pickup: ' + (booking.delivery_setup_cents / 100)
+        .toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+      card.append(price);
+    }
   }
 
   const decisionStatus = document.createElement('p');
@@ -116,7 +124,7 @@ function renderRequest(booking, userId) {
         setupWindow.focus();
         return;
       }
-      if (confirmSetup && !deliveryCharge.reportValidity()) return;
+      if (confirmSetup && booking.delivery_setup_cents === null && !deliveryCharge.reportValidity()) return;
       const actions = card.querySelectorAll('button');
       actions.forEach(action => { action.disabled = true; });
       let saved = false;
@@ -126,7 +134,7 @@ function renderRequest(booking, userId) {
           ? await supabase.rpc('confirm_setup_with_quote', {
             p_booking: booking.id,
             p_window: setupWindow.value.trim(),
-            p_delivery_setup_cents: Math.round(deliveryCharge.valueAsNumber * 100),
+            p_delivery_setup_cents: booking.delivery_setup_cents ?? Math.round(deliveryCharge.valueAsNumber * 100),
           })
           : await supabase.rpc('decide_booking', { p_booking: booking.id, p_accept: accept });
         if (error) {
@@ -190,7 +198,10 @@ function renderCamper(camper) {
       button.disabled = false;
     }
   });
-  item.append(label, button);
+  const deliverySettings = document.createElement('a');
+  deliverySettings.href = 'host-listing-form.html?delivery=' + encodeURIComponent(camper.id);
+  deliverySettings.textContent = 'Edit delivery rates';
+  item.append(label, button, deliverySettings);
   return item;
 }
 
