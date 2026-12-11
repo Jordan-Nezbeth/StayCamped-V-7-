@@ -42,12 +42,16 @@
         <input id="departure" name="departure" type="date" required>
         </div></div>
         <label for="campground">Campground name</label>
-        <input id="campground" name="campground" maxlength="160" required>
+        <select id="campground" name="campground" required></select>
+        <div id="custom-campground" hidden>
+          <label for="other-campground">Other campground name</label>
+          <input id="other-campground" name="otherCampground" maxlength="160" disabled>
+        </div>
         <label for="campsite">Campsite number</label>
         <input id="campsite" name="campsite" maxlength="80" required>
         <p id="stay-estimate" aria-live="polite">Select your dates to estimate the camper rental.</p>
-        <p>A request is free. Review the full price, including any delivery, fees, taxes, or deposit, before paying. Campsite fees are separate.</p>
-        <button class="button">Request stay</button>
+        <p>There is no charge to request a stay. Reserve and pay for your campsite directly with the campground.</p>
+        <button class="button">Request to book</button>
       </form>
       <p id="stay-status" role="status"></p>
     </section>

@@ -14,7 +14,7 @@
 <main class="wrap branded-page">
   <section class="stays-intro" aria-labelledby="page-title"><div><h1 id="page-title">List a camper</h1><p>Set your nightly rate and tell guests where you deliver.</p></div></section>
   <section class="booking-card branded-card"><p id="listing-status" role="status">Checking your sign-in…</p><form id="publish-listing" hidden>
-      <p><label for="title">Camper name</label>
+      <div id="listing-fields"><p><label for="title">Camper name</label>
       <input id="title" name="title" maxlength="120" required></p>
       <p><label for="location">Delivery area or campground</label>
       <small>Shown in the public catalog. Enter a town or campground name.</small>
@@ -26,6 +26,14 @@
       <p><label for="photo-urls">Photo links</label>
       <small>Optional. Add up to six direct HTTPS image links, one per line. Put your cover photo first.</small>
       <textarea id="photo-urls" name="photo-urls" rows="3"></textarea></p>
+      </div>
+      <fieldset>
+        <legend>Campground delivery rates</legend>
+        <p>Set one fee per campground for delivery, setup, and pickup. Enter zero when included.</p>
+        <div id="delivery-rates"></div>
+        <button id="add-delivery-rate" type="button">Add campground</button>
+        <p><label><input name="allowQuote" type="checkbox"> Accept quote requests for other campgrounds</label></p>
+      </fieldset>
       <button type="submit">Publish camper</button>
     </form><p><a href="host-portal.html">Back to host dashboard</a></p></section>
 </main>
