@@ -41,7 +41,7 @@ function message(booking: BookingEmail, site: URL) {
 
 Deno.serve(async (request) => {
   const secret = Deno.env.get("BOOKING_EMAIL_WORKER_SECRET");
-  if (request.method !== "POST" || !secret || request.headers.get("Authorization") !== "Bearer " + secret) {
+  if (request.method !== "POST" || !secret || request.headers.get("X-Booking-Worker-Secret") !== secret) {
     return new Response("Unauthorized", { status: 401 });
   }
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
