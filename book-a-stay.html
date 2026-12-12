@@ -50,8 +50,10 @@
         <label for="campsite">Campsite number</label>
         <input id="campsite" name="campsite" maxlength="80" required>
         <p id="stay-estimate" aria-live="polite">Select your dates to estimate the camper rental.</p>
-        <p>There is no charge to request a stay. Reserve and pay for your campsite directly with the campground.</p>
-        <button class="button">Request to book</button>
+        <p>Test bookings only. Use a Stripe test card. No real reservation or charge. Reserve and pay for your campsite directly with the campground.</p>
+        <label><input type="checkbox" name="terms" required style="width:auto"> I agree to the <a href="booking-terms-v1.html" target="_blank" rel="noopener">booking and cancellation terms</a>.</label>
+        <label id="card-consent"><input type="checkbox" name="payment" style="width:auto"> I agree to save a test card with Stripe for one simulated payment of the displayed total if the host approves. No charge if declined.</label>
+        <button class="button" disabled>Continue to Stripe</button>
       </form>
       <p id="stay-status" role="status"></p>
     </section>

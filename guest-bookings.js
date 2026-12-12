@@ -1,3 +1,4 @@
+import { cardAction, receipt } from './card-client.js';
 import { supabase } from './loadListings.js';
 import { bindSignOut } from './portal-session.js';
 import { addCancellationRequest } from './booking-cancellation.js';
@@ -36,13 +37,22 @@ try {
     }
     status.textContent = 'Sign in to see where each booking stands.';
   } else {
+    const setup=new URLSearchParams(location.search).get('setup');
+    let feedback='';
+    if(setup){
+      try{
+        const {id}=await cardAction({action:'finish',session:setup});
+        history.replaceState(null,'','guest-portal.html#stay-'+id);
+        feedback='Test card saved. Request sent for host review.';
+      }catch{feedback='Request not verified. Check your stays below and refresh this page to retry.'}
+    }
     const { data, error } = await supabase.from('booking_requests')
-      .select('id,camper_title,check_in,check_out,nightly_price,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by')
+      .select('id,camper_title,check_in,check_out,nightly_price,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by,sandbox_session,sandbox_total')
       .eq('renter_id', session.user.id)
       .order('created_at', { ascending: false });
     if (error) throw error;
 
-    status.textContent = data.length ? '' : 'You haven’t requested a stay yet.';
+    status.textContent = feedback || (data.length ? '' : 'You haven’t requested a stay yet.');
     requests.replaceChildren(...data.map(renderRequest));
     const requestedCard = document.getElementById(window.location.hash.slice(1));
     if (requestedCard && requests.contains(requestedCard)) {
@@ -155,6 +165,7 @@ function renderRequest(booking) {
   dates.textContent = booking.check_in + ' to ' + booking.check_out;
   const detail = document.createElement('p');
   detail.textContent = bookingLabels[booking.status] + ' · ' + dollars.format(booking.nightly_price) + ' per night';
+  if(booking.sandbox_session && booking.status==="accepted") receipt(card,booking);
   card.append(title, dates, detail);
   if (booking.campground) {
     const delivery = document.createElement('p');
@@ -176,7 +187,7 @@ function renderRequest(booking) {
       + dollars.format((camperCents + booking.delivery_setup_cents) / 100);
     card.append(quote);
     const today = new Date().toISOString().slice(0, 10);
-    if (!booking.cancellation_requested_by && booking.check_out > today) {
+    if (!booking.sandbox_session && !booking.cancellation_requested_by && booking.check_out > today) {
       card.append(checkoutControls);
       void addTestCheckout(checkoutControls, booking, camperCents + booking.delivery_setup_cents);
     }
@@ -184,7 +195,7 @@ function renderRequest(booking) {
   addCancellationRequest(card, booking, () => checkoutControls.remove());
   if (booking.status === 'pending') {
     const next = document.createElement('p');
-    next.textContent = 'No payment is due yet. Once your host approves delivery and confirms the price, reopen Your Stays to review the total and try Stripe test checkout. No real money will be charged.';
+    next.textContent = booking.sandbox_session ? 'Test card saved. Host approval triggers one simulated payment of '+dollars.format(booking.sandbox_total/100)+'. No real charge.' : 'No payment is due yet. Once your host approves delivery and confirms the price, reopen Your Stays to review the total and try Stripe test checkout. No real money will be charged.';
     card.append(next);
     const withdraw = document.createElement('button');
     withdraw.type = 'button';

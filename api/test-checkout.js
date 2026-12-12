@@ -89,6 +89,7 @@ module.exports = async function testCheckout(req, res) {
       id: 'eq.' + bookingId,
       renter_id: 'eq.' + user.id,
       status: 'eq.accepted',
+      sandbox_session: 'is.null',
       setup_window: 'not.is.null',
       cancellation_requested_at: 'is.null',
       delivery_setup_cents: 'not.is.null',
@@ -166,3 +167,4 @@ module.exports = async function testCheckout(req, res) {
     return res.status(502).json({ error: 'Test checkout is temporarily unavailable.' });
   }
 };
+

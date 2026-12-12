@@ -1,3 +1,4 @@
+import { cardAction, receipt } from './card-client.js';
 import { supabase } from './loadListings.js';
 import { bindSignOut } from './portal-session.js';
 import { addCancellationRequest } from './booking-cancellation.js';
@@ -40,7 +41,7 @@ async function loadDashboard() {
 
 async function loadRequests(userId, confirmation = '') {
   const { data, error } = await supabase.from('booking_requests')
-    .select('id,camper_title,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by')
+    .select('id,camper_title,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by,sandbox_session,sandbox_total')
     .eq('owner_id', userId)
     .order('created_at', { ascending: false });
 
@@ -61,6 +62,7 @@ function renderRequest(booking, userId) {
   title.textContent = booking.camper_title || 'Camper stay';
   const summary = document.createElement('p');
   summary.textContent = booking.check_in + ' to ' + booking.check_out + ' · ' + booking.status;
+  if(booking.sandbox_session && booking.status==="accepted") receipt(card,booking);
   card.append(title, summary);
   if (booking.campground) {
     const site = document.createElement('p');
@@ -109,6 +111,11 @@ function renderRequest(booking, userId) {
     }
   }
 
+  const agreement=document.createElement('label');
+  agreement.innerHTML='<input type="checkbox" style="width:auto" required> I agree to the <a href="booking-terms-v1.html" target="_blank" rel="noopener">host booking terms</a> for this stay.';
+  card.append(agreement);
+  const consent=agreement.querySelector('input');
+  for(const field of [setupWindow,deliveryCharge])field.addEventListener('input',()=>consent.checked=false);
   const decisionStatus = document.createElement('p');
   decisionStatus.setAttribute('role', 'status');
 
@@ -118,6 +125,7 @@ function renderRequest(booking, userId) {
     button.textContent = label;
     button.addEventListener('click', async () => {
       decisionStatus.textContent = '';
+      if(accept&&!consent.reportValidity())return;
       const confirmSetup = accept && booking.campground;
       if (confirmSetup && !setupWindow.value.trim()) {
         decisionStatus.textContent = 'Enter a delivery and setup window before confirming.';
@@ -130,13 +138,14 @@ function renderRequest(booking, userId) {
       let saved = false;
       const confirmation = accept ? 'Booking accepted.' : 'Booking declined.';
       try {
-        const { error } = confirmSetup
-          ? await supabase.rpc('confirm_setup_with_quote', {
-            p_booking: booking.id,
-            p_window: setupWindow.value.trim(),
-            p_delivery_setup_cents: booking.delivery_setup_cents ?? Math.round(deliveryCharge.valueAsNumber * 100),
-          })
-          : await supabase.rpc('decide_booking', { p_booking: booking.id, p_accept: accept });
+        const delivery=booking.delivery_setup_cents ?? Math.round(deliveryCharge.valueAsNumber*100);
+        if(accept && booking.sandbox_session){
+          const result=await cardAction({action:'approve',booking:booking.id,session:booking.sandbox_session,delivery,window:setupWindow.value.trim()});
+          saved=true;
+          await loadRequests(userId,result.paid?'Test payment successful. Simulated stay confirmed.':'Test payment pending. Do not deliver.');
+          return;
+        }
+        const {error}=accept?await supabase.rpc('approve_test_stay',{p_booking:booking.id,p_window:setupWindow.value.trim(),p_delivery:delivery,p_terms:'sandbox-v1'}):await supabase.rpc('decide_booking',{p_booking:booking.id,p_accept:false});
         if (error) {
           decisionStatus.textContent = error.message === 'An accepted stay already overlaps those dates.'
             ? 'This camper already has an accepted stay that overlaps these dates. This request was not accepted.'

@@ -1,3 +1,4 @@
+import { cardAction, receipt } from './card-client.js';
 import { supabase } from './loadListings.js';
 
 const signIn = document.querySelector('#renter-sign-in');
@@ -41,7 +42,13 @@ signIn.addEventListener('submit', async (event) => {
   }
 });
 
-bookingForm.addEventListener('input', updateEstimate);
+function clearConsent() {
+  bookingForm.elements.terms.checked = bookingForm.elements.payment.checked = false;
+}
+bookingForm.addEventListener('input', e=>{
+  if(!['terms','payment'].includes(e.target.name)) clearConsent();
+  updateEstimate();
+});
 updateEstimate();
 
 function updateEstimate() {
@@ -60,8 +67,10 @@ function updateEstimate() {
   otherCampground.disabled = !quote;
   otherCampground.required = quote;
   submitBooking.hidden = !signedIn;
-  submitBooking.textContent = quote ? 'Request a delivery quote' : 'Request to book';
-  submitBooking.disabled = submitting || (!delivery && !quote);
+  submitBooking.textContent = quote ? 'Request a delivery quote' : 'Continue to Stripe · Test card';
+  document.querySelector('#card-consent').hidden=quote;
+  bookingForm.elements.payment.required=!quote;
+  submitBooking.disabled = submitting || (!quote && (!delivery || testFeeCents !== 800));
 
   const nights = (departure.valueAsNumber - arrival.valueAsNumber) / dayMs;
   const rate = Number(selectedCamper?.price_per_night);
@@ -108,15 +117,18 @@ bookingForm.addEventListener('submit', async (event) => {
     const { campground, otherCampground, campsite } = bookingForm.elements;
     const quote = campground.value === 'quote';
     const delivery = deliveryOptions?.rates[Number(campground.value)];
-    const { data: bookingId, error } = await supabase.rpc('request_priced_campsite_booking', {
-      p_listing: camper.value,
-      p_check_in: arrival.value,
-      p_check_out: departure.value,
-      p_campground: quote ? otherCampground.value.trim() : delivery.campground,
-      p_expected_nightly_cents: Math.round(Number(selectedCamper.price_per_night) * 100),
-      p_expected_delivery_cents: quote ? null : delivery.cents,
-      p_campsite: campsite.value.trim(),
-    });
+    const draft={listing:camper.value,arrival:arrival.value,departure:departure.value,
+      park:quote?otherCampground.value.trim():delivery.campground, site:campsite.value.trim(),
+      nightly:Math.round(Number(selectedCamper.price_per_night)*100),delivery:quote?null:delivery.cents};
+    if(!bookingForm.reportValidity()) return;
+    if(!quote){
+      status.textContent='Opening Stripe. Finish card setup to send your request.';
+      const total=draft.nightly*((departure.valueAsNumber-arrival.valueAsNumber)/dayMs)+draft.delivery+testFeeCents;
+      const {url}=await cardAction({action:'start',draft,total});
+      window.location.assign(url);
+      return;
+    }
+    const {data:bookingId,error}=await supabase.rpc('submit_test_stay',{p_draft:draft,p_session:null,p_total:null,p_terms:'sandbox-v1'});
     if (error?.code === 'P0001') {
       switch (error.message) {
         case 'Pricing changed. Refresh the camper list and review the new price.':
@@ -146,7 +158,7 @@ bookingForm.addEventListener('submit', async (event) => {
     guestPortal.href = 'guest-portal.html#stay-' + bookingId;
     guestPortal.textContent = 'View booking status';
     status.replaceChildren(quote ? 'Delivery quote requested. ' : 'Booking request received. Host approval is pending. ', guestPortal);
-    arrival.value = '';
+    clearConsent(); arrival.value = '';
     departure.value = '';
     updateEstimate();
   } catch {
@@ -244,7 +256,7 @@ async function openBooking(camper, card) {
   }
   signIn.hidden = signedIn;
   bookingForm.hidden = false;
-  deliveryOptions = undefined;
+  clearConsent(); deliveryOptions = undefined;
   const campground = bookingForm.elements.campground;
   campground.replaceChildren(new Option('Loading campgrounds…', ''));
   campground.disabled = true;
