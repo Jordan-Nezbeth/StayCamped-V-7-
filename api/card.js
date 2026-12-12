@@ -15,7 +15,7 @@ module.exports=async(req,res)=>{
  }
  async function stripe(path,body,id){
   const r=await fetch('https://api.stripe.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,...(id?{'Idempotency-Key':id}:{})},body:body?new URLSearchParams(body):undefined,signal:AbortSignal.timeout(9000)});
-  if(!r.ok){console.warn('Stripe test request failed',r.status);throw Error('Stripe')}
+  if(!r.ok){const e=(await r.json()).error;throw Error('Stripe '+r.status+' '+[e.code,e.param,e.type].filter(x=>x&&/^[a-z_]{1,42}$/.test(x)).join(' '))}
   const s=await r.json();valid(s.livemode===false);return s;
  }
  try{
@@ -69,5 +69,5 @@ module.exports=async(req,res)=>{
    p=await stripe(path,{amount:b.sandbox_total,currency:'usd',customer:s.customer,payment_method:i.payment_method,confirm:true,off_session:true,'payment_method_types[0]':'card','metadata[booking]':booking},'sc-test-'+booking);
   }
   return res.json({paid:!!p&&matches(p)&&p.status==='succeeded'&&p.amount_received===b.sandbox_total});
- }catch(e){return res.status(409).json({error:e.message==='Stripe'?'Stripe could not complete the test.':'Unable to verify the stay or price.'})}
+ }catch(e){return res.status(409).json({error:e.message.startsWith('Stripe ')?e.message:'Unable to verify the stay or price.'})}
 };
