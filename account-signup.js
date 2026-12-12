@@ -2,7 +2,12 @@ import { supabase } from './loadListings.js';
 
 const form = document.querySelector('#account-signup');
 const status = document.querySelector('#signup-status');
-const next = new URL(form.dataset.next, window.location.href);
+const destination = form.dataset.next === 'host-portal.html'
+  ? 'host-portal.html'
+  : 'book-a-stay.html';
+// Keep email links on the public deployment even for localhost or protected previews.
+const confirmation = new URL(destination, 'https://stay-camped-v-7-krr4.vercel.app/');
+const next = new URL(destination, window.location.href);
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -14,7 +19,7 @@ form.addEventListener('submit', async (event) => {
     const { data, error } = await supabase.auth.signUp({
       email: form.elements.email.value.trim(),
       password: form.elements.password.value,
-      options: { emailRedirectTo: next.href },
+      options: { emailRedirectTo: confirmation.href },
     });
 
     if (error) throw error;
