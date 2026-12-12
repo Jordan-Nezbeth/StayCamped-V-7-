@@ -83,7 +83,11 @@ async function addTestCheckout(card, booking, subtotalCents) {
   try {
     checkoutConfig ??= fetch('/api/test-checkout').then(response => response.ok ? response.json() : null);
     const config = await checkoutConfig;
-    if (!config?.enabled || !Number.isSafeInteger(config.feeCents) || config.feeCents <= 0) return;
+    if (!config?.enabled || !Number.isSafeInteger(config.feeCents) || config.feeCents <= 0) {
+      checkoutConfig = undefined;
+      card.textContent = 'Stripe test checkout is temporarily unavailable. Refresh Your Stays to retry.';
+      return;
+    }
 
     const totalCents = subtotalCents + config.feeCents;
     const fee = document.createElement('p');
@@ -135,7 +139,8 @@ async function addTestCheckout(card, booking, subtotalCents) {
     });
     card.append(button, feedback);
   } catch {
-    // A booking still displays when the preview checkout is unavailable.
+    checkoutConfig = undefined;
+    card.textContent = 'Could not load Stripe test checkout. Refresh Your Stays to retry.'
   }
 }
 
@@ -178,6 +183,9 @@ function renderRequest(booking) {
   }
   addCancellationRequest(card, booking, () => checkoutControls.remove());
   if (booking.status === 'pending') {
+    const next = document.createElement('p');
+    next.textContent = 'No payment is due yet. Once your host approves delivery and confirms the price, reopen Your Stays to review the total and try Stripe test checkout. No real money will be charged.';
+    card.append(next);
     const withdraw = document.createElement('button');
     withdraw.type = 'button';
     withdraw.className = 'btn';
