@@ -28,7 +28,7 @@ module.exports=async(req,res)=>{
    const options=await call('/rest/v1/rpc/camper_delivery_options',{p_listing:d.listing});
    valid(listing&&!listing.is_owned&&Number.isInteger(nights)&&nights>0&&d.arrival>=new Date().toISOString().slice(0,10)&&Math.round(listing.price_per_night*100)===d.nightly);
    valid(Number.isInteger(d.delivery)&&options.rates.some(x=>x.campground===d.park&&x.cents===d.delivery)&&total===nights*d.nightly+d.delivery+fee&&total>=50&&total<=99999999);
-   const input={mode:'setup',currency:'usd',customer_creation:'always','payment_method_types[0]':'card',client_reference_id:user.id,
+   const input={mode:'setup',currency:'usd',customer_creation:'always',client_reference_id:user.id,
     'metadata[terms]':terms,'metadata[total]':total,'metadata[agreed]':Date.now(),
     success_url:origin+'/guest-portal.html?setup={CHECKOUT_SESSION_ID}',cancel_url:origin+'/book-a-stay.html',
     'custom_text[submit][message]':'Test cards only. Save a card and request this stay. On approval we will simulate one payment of $'+(total/100).toFixed(2)+'. No real charge.'};
