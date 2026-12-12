@@ -70,13 +70,11 @@ Deno.serve(async (request) => {
   }
   if (!request.headers.get("X-Booking-Worker-Secret")) return new Response("Unauthorized", {status:401});
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const resend = Deno.env.get("RESEND_API_KEY");
-  const from = Deno.env.get("BOOKING_EMAIL_FROM") || "Stay Camped <bookings@staycamped.com>";
   const base = Deno.env.get("SUPABASE_URL");
   const site = "https://www.staycamped.com";
   // Pilot messages must stay in the approved test mailbox.
-  const target = Deno.env.get("BOOKING_TEST_RECIPIENT");
-  if (target !== "support@staycamped.com" || !key || !resend || !from || !base || !site) return new Response("Email delivery is not configured", { status: 503 });
+  const target = Deno.env.get("BOOKING_TEST_RECIPIENT") ?? "support@staycamped.com";
+  if (target !== "support@staycamped.com" || !key || !base || !site) return new Response("Email delivery is not configured", { status: 503 });
 
   const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
   const supplied = request.headers.get("X-Booking-Worker-Secret");
@@ -107,14 +105,15 @@ Deno.serve(async (request) => {
     if (!Number.isInteger(n)) continue;
     let provider = null, failure = null;
     try {
-      const email = await fetch("https://api.resend.com/emails", {
-        method: "POST", signal:AbortSignal.timeout(7000),
-        headers: {
-          Authorization: "Bearer " + resend,
-          "Content-Type": "application/json",
-          "Idempotency-Key": [booking.booking_id, booking.recipient_role, booking.event].join("/"),
-        },
-        body: JSON.stringify({ from, reply_to: "support@staycamped.com", to: [target], ...message(booking, new URL(site)) }),
+      const id = [booking.booking_id, booking.recipient_role, booking.event].join("/");
+      const content = message(booking,new URL(site));
+      const payload = JSON.stringify({id,...content,subject:content.subject+" ["+booking.recipient_role+"]"});
+      const hash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(payload));
+      const payload_hash = Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("");
+      const ticket = await rpc("issue_mail_ticket",{payload_hash});
+      const email = await fetch(site+"/api/booking-mail",{
+        method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",
+        body:JSON.stringify({ticket,payload}),signal:AbortSignal.timeout(15000)
       });
       if (email.ok) {
         provider = (await email.json()).id;
@@ -127,4 +126,3 @@ Deno.serve(async (request) => {
   }
   return Response.json({ attempted: queue.length, sent }, { status: sent === queue.length ? 200 : 502 });
 });
-

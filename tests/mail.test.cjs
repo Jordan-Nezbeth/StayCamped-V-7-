@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {stripTypeScriptTypes}=require('node:module');
 const source=stripTypeScriptTypes(require('node:fs').readFileSync('supabase/functions/send-booking-emails/index.ts','utf8'));
 test('sandbox mail stays isolated and records provider outcomes', async()=>{
- let handler, target, sent=0, results=[];
+ let handler, target="invalid", sent=0, results=[];
  const fetch=async(url,options)=>{
    const body=JSON.parse(options.body);
    if(url.endsWith('/pending_booking_emails'))return Response.json(['arrival','payment_success:id','alert:host:arrival'].map(event=>({
@@ -11,9 +11,10 @@ test('sandbox mail stays isolated and records provider outcomes', async()=>{
    })));
    if(url.endsWith('/claim_booking_mail'))return Response.json(1);
    if(url.endsWith('/finish_booking_mail')){ results.push(body);return Response.json(true); }
-   assert.equal(url,'https://api.resend.com/emails');
-   assert.deepEqual(body.to,['support@staycamped.com']);
-   assert.match(body.text,/\$370.00/);
+   if(url.endsWith('/issue_mail_ticket'))return Response.json('abc');
+   assert.equal(url,'https://www.staycamped.com/api/booking-mail');
+   assert.equal(body.ticket,'abc');
+   assert.match(JSON.parse(body.payload).text,/\$370.00/);
    sent++;
    return sent===1?new Response(null,{status:429}):Response.json({id:'mock-id'});
  };
@@ -28,4 +29,21 @@ test('sandbox mail stays isolated and records provider outcomes', async()=>{
  assert.equal(sent,3);
  assert.equal(results[0].failure,'http_429');
  assert.equal(results[1].provider,'mock-id');
+});
+
+test('relay refuses invalid tickets and ignores recipient overrides',async()=>{
+ const mail=require('../api/booking-mail.js');
+ process.env.STAYCAMPED_RESEND_KEY='mock';
+ process.env.STAYCAMPED_SUPABASE_PUBLISHABLE_KEY='mock';
+ let allow=false, sends=0;
+ const req={method:'POST',body:{ticket:'a'.repeat(36),payload:JSON.stringify({to:'bad@example.invalid',id:'test',subject:'test',text:'test'})}};
+ const res={setHeader(){},status(n){this.code=n;return this},end(){},json(v){this.result=v}};
+ global.fetch=async(url,opts)=>{
+   if(url.endsWith('consume_mail_ticket'))return Response.json(allow);
+   assert.equal(url,'https://api.resend.com/emails');
+   assert.deepEqual(JSON.parse(opts.body).to,['support@staycamped.com']);
+   sends++;return Response.json({id:'ok'});
+ };
+ await mail(req,res);assert.equal(res.code,403);assert.equal(sends,0);
+ allow=true;await mail(req,res);assert.equal(res.result.id,'ok');assert.equal(sends,1);
 });
