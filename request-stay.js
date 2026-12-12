@@ -60,6 +60,9 @@ function updateEstimate() {
   estimate.textContent = 'Camper subtotal: ' + subtotal + ' (' + duration + ' × ' + dollars.format(rate) + ').';
 }
 
+bookingForm.addEventListener('input', event => {
+  if (event.target !== bookingForm.elements.terms) bookingForm.elements.terms.checked = false;
+});
 bookingForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = bookingForm.querySelector('button');
@@ -82,7 +85,8 @@ bookingForm.addEventListener('submit', async (event) => {
   status.textContent = 'Sending your booking request…';
   try {
     const { campground, campsite } = bookingForm.elements;
-    const { data: bookingId, error } = await supabase.rpc('request_campsite_booking', {
+    const { data: bookingId, error } = await supabase.rpc('request_agreed_stay', {
+      p_terms: bookingForm.elements.terms.checked ? 'v1' : null,
       p_listing: camper.value,
       p_check_in: arrival.value,
       p_check_out: departure.value,
@@ -198,6 +202,7 @@ function renderCamper(camper) {
 
 function openBooking(camper, card) {
   selectedCamper = camper;
+  bookingForm.elements.terms.checked = false;
   bookingForm.elements.camper.value = camper.id;
   status.textContent = '';
   const gallery = card.querySelector('.camper-gallery');

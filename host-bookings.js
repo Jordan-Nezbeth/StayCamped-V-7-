@@ -101,6 +101,13 @@ function renderRequest(booking, userId) {
     card.append(label, chargeLabel);
   }
 
+  const agreement = document.createElement('label');
+  agreement.innerHTML = '<input type="checkbox" required style="width:auto"> I agree to the <a href="booking-terms-v1.html" target="_blank" rel="noopener">booking terms for hosts</a> for this stay.';
+  const terms = agreement.querySelector('input');
+  card.append(agreement);
+  for (const field of [setupWindow, deliveryCharge]) {
+    field.addEventListener('input', () => { terms.checked = false; });
+  }
   const decisionStatus = document.createElement('p');
   decisionStatus.setAttribute('role', 'status');
 
@@ -117,18 +124,21 @@ function renderRequest(booking, userId) {
         return;
       }
       if (confirmSetup && !deliveryCharge.reportValidity()) return;
+      if (accept && !terms.reportValidity()) return;
       const actions = card.querySelectorAll('button');
       actions.forEach(action => { action.disabled = true; });
       let saved = false;
       const confirmation = accept ? 'Booking accepted.' : 'Booking declined.';
       try {
         const { error } = confirmSetup
-          ? await supabase.rpc('confirm_setup_with_quote', {
+          ? await supabase.rpc('approve_agreed_stay', {
+            p_terms: 'v1',
             p_booking: booking.id,
             p_window: setupWindow.value.trim(),
             p_delivery_setup_cents: Math.round(deliveryCharge.valueAsNumber * 100),
           })
-          : await supabase.rpc('decide_booking', { p_booking: booking.id, p_accept: accept });
+          : await supabase.rpc(accept ? 'approve_agreed_stay' : 'decline_stay', accept
+              ? { p_booking: booking.id, p_terms: 'v1' } : { p_booking: booking.id });
         if (error) {
           decisionStatus.textContent = error.message === 'An accepted stay already overlaps those dates.'
             ? 'This camper already has an accepted stay that overlaps these dates. This request was not accepted.'
