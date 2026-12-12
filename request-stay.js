@@ -7,6 +7,23 @@ const status = document.querySelector('#stay-status');
 const browse = document.querySelector('#browse-campers');
 const estimate = document.querySelector('#stay-estimate');
 const panel = document.querySelector('#camper-booking');
+// Supabase can return a stale confirmation to the catalog in either URL component.
+if ([location.hash.slice(1), location.search].some(part =>
+  new URLSearchParams(part).get('error_code') === 'otp_expired'
+)) {
+  const notice = document.createElement('p');
+  notice.setAttribute('role', 'alert');
+  notice.className = 'booking-card';
+  notice.textContent = 'This email link expired or was already used. Try signing in or request a new link. ';
+  for (const [label, href] of [['Guest account', 'guest-signup.html'], ['Host account', 'owner-signup.html']]) {
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = label;
+    notice.append(' ', link);
+  }
+  browse.before(notice);
+}
+
 let selectedCamper;
 let signedIn = false;
 const dayMs = 86_400_000;
