@@ -1,3 +1,4 @@
+import { addTimeline } from './booking-timeline.js';
 import { cardAction, receipt } from './card-client.js';
 import { supabase } from './loadListings.js';
 import { bindSignOut } from './portal-session.js';
@@ -41,7 +42,7 @@ async function loadDashboard() {
 
 async function loadRequests(userId, confirmation = '') {
   const { data, error } = await supabase.from('booking_requests')
-    .select('id,camper_title,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by,sandbox_session,sandbox_total')
+    .select('id,created_at,decided_at,cancellation_requested_at,camper_title,check_in,check_out,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by,sandbox_session,sandbox_total')
     .eq('owner_id', userId)
     .order('created_at', { ascending: false });
 
@@ -64,6 +65,7 @@ function renderRequest(booking, userId) {
   summary.textContent = booking.check_in + ' to ' + booking.check_out + ' · ' + booking.status;
   if(booking.sandbox_session && booking.status==="accepted") receipt(card,booking);
   card.append(title, summary);
+  addTimeline(card, booking);
   if (booking.campground) {
     const site = document.createElement('p');
     site.textContent = booking.campground + ' · Site ' + booking.campsite;

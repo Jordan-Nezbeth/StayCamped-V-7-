@@ -133,6 +133,14 @@ begin
   if public.confirm_setup_with_quote(adjacent_booking, '3–5 p.m.', 2000) is distinct from 'accepted' then
     raise exception 'Checkout and check-in on the same date should be allowed.';
   end if;
+  if (select count(*) from public.booking_request_email_queue where booking_id=first_booking and event not in ('requested','accepted'))<>12
+   or (select count(*) from public.booking_request_email_queue where booking_id=overlapping_booking and event='declined')<>3 then
+   raise exception 'Incorrect reminder or decision fanout';
+  end if;
+  insert into public.booking_events(booking_id,kind,source_id) select first_booking,k,first_booking from unnest(array['payment_success','payment_failure','changed','delivered','completed','refunded','payout','review']) k;
+  if (select count(*) from public.booking_request_email_queue where booking_id=first_booking and position(':' in event)>0)<>22 then raise exception 'Bad event routing'; end if;
+  if public.claim_booking_mail(first_booking,'support','accepted') is distinct from 1 or public.claim_booking_mail(first_booking,'support','accepted') is not null then raise exception 'Invalid claim'; end if;
+  if not public.finish_booking_mail(first_booking,'support','accepted',1,null,'http_429') or public.claim_booking_mail(first_booking,'support','accepted') is not null then raise exception 'Retry backoff failed'; end if;
   if public.set_marketplace_camper_paused(camper_id, false) is distinct from false then
     raise exception 'The host should be able to resume a camper.';
   end if;
@@ -161,3 +169,4 @@ $$;
 rollback;
 
 select 'Booking flow passed' as result;
+

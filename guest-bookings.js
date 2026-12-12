@@ -1,3 +1,4 @@
+import { addTimeline } from './booking-timeline.js';
 import { cardAction, receipt } from './card-client.js';
 import { supabase } from './loadListings.js';
 import { bindSignOut } from './portal-session.js';
@@ -47,7 +48,7 @@ try {
       }catch{feedback='Request not verified. Check your stays below and refresh this page to retry.'}
     }
     const { data, error } = await supabase.from('booking_requests')
-      .select('id,camper_title,check_in,check_out,nightly_price,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by,sandbox_session,sandbox_total')
+      .select('id,created_at,decided_at,cancellation_requested_at,camper_title,check_in,check_out,nightly_price,status,campground,campsite,setup_window,delivery_setup_cents,cancellation_requested_by,sandbox_session,sandbox_total')
       .eq('renter_id', session.user.id)
       .order('created_at', { ascending: false });
     if (error) throw error;
@@ -167,6 +168,7 @@ function renderRequest(booking) {
   detail.textContent = bookingLabels[booking.status] + ' · ' + dollars.format(booking.nightly_price) + ' per night';
   if(booking.sandbox_session && booking.status==="accepted") receipt(card,booking);
   card.append(title, dates, detail);
+  addTimeline(card, booking);
   if (booking.campground) {
     const delivery = document.createElement('p');
     const site = booking.campground + ' · Site ' + booking.campsite;
