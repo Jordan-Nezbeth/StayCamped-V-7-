@@ -50,18 +50,23 @@ module.exports=async(req,res)=>{
   const read=async()=> (await call('/rest/v1/booking_requests?id=eq.'+booking))[0];
   let b=await read();
   valid(b&&b.sandbox_session===session&&b.renter_id===s.client_reference_id&&b.guest_terms_v1_at&&b.listing_id===m.listing&&b.check_in===m.arrival&&b.check_out===m.departure&&b.campground===m.park&&b.campsite===m.site&&b.sandbox_total===Number(m.total)&&b.delivery_setup_cents===Number(m.delivery)&&Math.round(b.nightly_price*100)===Number(m.nightly));
+  let pendingPayments;
   if(action==='approve'){
    valid(version===terms&&user.id===b.owner_id&&!b.cancellation_requested_by&&delivery===b.delivery_setup_cents);
-   if(b.status==='pending')await call('/rest/v1/rpc/approve_test_stay',{p_booking:booking,p_window:window,p_delivery:delivery,p_terms:terms});
+   if(b.status==='pending'){
+    // Leave dates available if Stripe cannot read payment history.
+    pendingPayments=await callStripeList();
+    await call('/rest/v1/rpc/approve_test_stay',{p_booking:booking,p_window:window,p_delivery:delivery,p_terms:terms});
+   }
    b=await read();
   }
   valid(b.status==='accepted'&&b.host_terms_v1_at);
   const path='payment_intents';
   const matches=p=>p.livemode===false&&p.metadata?.booking===booking&&p.amount===b.sandbox_total&&p.currency==='usd'&&p.customer===s.customer&&p.payment_method===i.payment_method;
-  const prior=(await callStripeList()).find(matches);
+  const prior=(pendingPayments ?? await callStripeList()).find(matches);
   async function callStripeList(){
    const r=await fetch('https://api.stripe.com/v1/payment_intents?customer='+encodeURIComponent(s.customer),{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(7000)});
-   valid(r.ok);return (await r.json()).data;
+   valid(r.ok);const list=await r.json();valid(Array.isArray(list.data)&&!list.has_more);return list.data;
   }
   let p=prior;
   if(!p&&action==='approve'){
