@@ -34,7 +34,7 @@ module.exports=async(req,res)=>{
     'custom_text[submit][message]':'Test cards only. Save a card and request this stay. On approval we will simulate one payment of $'+(total/100).toFixed(2)+'. No real charge.'};
    for(const name of ['listing','arrival','departure','nightly','delivery','park','site'])input['metadata['+name+']']=d[name];
    const s=await stripe('checkout/sessions',input);
-   valid(token.test(s.id)&&new URL(s.url).origin==='https://checkout.stripe.com');
+   valid(s.mode==='setup'&&token.test(s.id)&&new URL(s.url).origin==='https://checkout.stripe.com');
    return res.json({url:s.url});
   }
   valid(token.test(session)&&['finish','approve','receipt'].includes(action));
