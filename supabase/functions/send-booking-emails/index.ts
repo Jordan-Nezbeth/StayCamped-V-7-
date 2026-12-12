@@ -73,7 +73,7 @@ Deno.serve(async (request) => {
           "Content-Type": "application/json",
           "Idempotency-Key": [booking.booking_id, booking.recipient_role, booking.event].join("/"),
         },
-        body: JSON.stringify({ from, to: [booking.email], ...message(booking, new URL(site)) }),
+        body: JSON.stringify({ from, reply_to: "support@staycamped.com", to: [booking.email], ...message(booking, new URL(site)) }),
       });
       if (!email.ok) continue;
       const recorded = await fetch(base + "/rest/v1/booking_request_email_queue?" + filters, {
