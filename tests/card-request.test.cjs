@@ -1,0 +1,10 @@
+const {setup,canSubmit,payment}=require('../lib/card-request.cjs');
+const test=require('node:test'), assert=require('node:assert/strict');
+const d={id:'draft1',guest:'guest1',customer:'cus_123',total:30800,version:'1',consentAt:1,state:'draft',session:'cs_test_1'};
+const s={id:d.session,mode:'setup',status:'complete',livemode:false,customer:d.customer,client_reference_id:d.id,metadata:{guest:d.guest,total:'30800',version:'1'},setup_intent:{customer:d.customer,livemode:false,status:'succeeded',payment_method:'pm_123'}};
+test('request saves card without payment',()=>{assert.equal(setup(d).get('mode'),'setup');assert.ok(canSubmit(d,s))});
+for(const change of [{consentAt:null},{total:null}])test('reject draft '+JSON.stringify(change),()=>assert.throws(()=>setup({...d,...change})));
+for(const change of [{livemode:true},{customer:'other'},{status:'open'},{setup_intent:null},{metadata:{}}])test('reject setup '+JSON.stringify(change),()=>assert.equal(canSubmit(d,{...s,...change}),false));
+const a={...d,state:'approved_awaiting_payment',reserved:true,setupVerified:true,method:'pm_123'};
+for(const change of [{state:'pending'},{state:'declined'},{cancelled:true},{reserved:false},{total:40000},{setupVerified:false}])test('block charge '+JSON.stringify(change),()=>assert.throws(()=>payment({...a,...change},30800)));
+test('stable retry key',()=>assert.equal(payment(a,30800).key,payment(a,30800).key));
