@@ -9,10 +9,40 @@ const destination = form.dataset.next === 'host-portal.html'
 const confirmation = new URL(destination, 'https://stay-camped-v-7-krr4.vercel.app/');
 const next = new URL(destination, window.location.href);
 
+const resend = document.createElement('button');
+resend.type = 'button';
+resend.textContent = 'Resend confirmation email';
+status.after(resend);
+let coolingDown = false;
+resend.addEventListener('click', async () => {
+  const input = form.elements.email;
+  if (coolingDown || resend.disabled || !input.reportValidity()) return;
+  resend.disabled = true;
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  status.textContent = 'Requesting a new link…';
+  try {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: input.value.trim(),
+      options: { emailRedirectTo: confirmation.href },
+    });
+    if (error) throw error;
+    status.textContent = 'If your account needs confirmation, check your inbox and spam folder. Use the newest link.';
+  } catch {
+    status.textContent = 'Could not request another email. Wait a minute and try again.';
+  } finally {
+    submit.disabled = false;
+    coolingDown = true;
+    setTimeout(() => { coolingDown = false; resend.disabled = false; }, 60000);
+  }
+});
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = form.querySelector('button');
   button.disabled = true;
+  resend.disabled = true;
   status.textContent = 'Creating your account…';
 
   try {
@@ -23,7 +53,7 @@ form.addEventListener('submit', async (event) => {
     });
 
     if (error) throw error;
-    form.reset();
+    form.elements.password.value = '';
     if (data.session) {
       window.location.assign(next.href);
       return;
@@ -33,5 +63,6 @@ form.addEventListener('submit', async (event) => {
     status.textContent = 'Unable to create your account. Check your email and password or try signing in.';
   } finally {
     button.disabled = false;
+    resend.disabled = coolingDown;
   }
 });
