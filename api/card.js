@@ -1,4 +1,4 @@
-const origin='https://stay-camped-v-7-krr4.vercel.app';
+const allowedOrigins = new Set(['https://stay-camped-v-7-krr4.vercel.app', 'https://www.staycamped.com']);
 const db='https://vqoirfycaqbaknfetdxj.supabase.co';
 const terms='sandbox-v1';
 const valid=(ok)=>{if(!ok)throw Error('Review required')};
@@ -7,8 +7,9 @@ module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  const key=process.env.STAYCAMPED_STRIPE_TEST_KEY;
  const fee=Number(process.env.STAYCAMPED_TEST_BOOKING_FEE_CENTS);
+ const origin=req.headers.origin;
  const authorization=req.headers.authorization;
- if(req.method!=='POST'||req.headers.origin!==origin||!/^Bearer \S+$/.test(authorization||'')||!/^rk_test_/.test(key||'')||fee!==800)return res.status(403).json({error:'Test checkout unavailable'});
+ if(req.method!=='POST'||!allowedOrigins.has(origin)||!/^Bearer \S+$/.test(authorization||'')||!/^rk_test_/.test(key||'')||fee!==800)return res.status(403).json({error:'Test checkout unavailable'});
  async function call(path,body){
   const r=await fetch(db+path,{method:body?'POST':'GET',headers:{authorization,apikey:process.env.STAYCAMPED_SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(7000)});
   valid(r.ok);return r.json();
