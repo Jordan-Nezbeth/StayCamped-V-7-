@@ -46,4 +46,6 @@ test('relay refuses invalid tickets and ignores recipient overrides',async()=>{
  };
  await mail(req,res);assert.equal(res.code,403);assert.equal(sends,0);
  allow=true;await mail(req,res);assert.equal(res.result.id,'ok');assert.equal(sends,1);
+ req.body.payload=JSON.stringify({id:'test/guest/requested',pilot:{role:'guest',address:'unknown@example.invalid'}});
+ await mail(req,res);assert.equal(res.code,403);assert.equal(sends,1);
 });

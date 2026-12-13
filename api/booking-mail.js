@@ -14,11 +14,23 @@ module.exports=async function mail(req,res){
       body:JSON.stringify({ticket,expected_hash}),signal:AbortSignal.timeout(4000)
     });
     if(!check.ok||await check.json()!==true)return res.status(403).end();
-    const {subject,text,id}=JSON.parse(payload);
+    const {subject,text,id,pilot}=JSON.parse(payload);
+    // Only allow role-specific pilot addresses on a signed, single-use request.
+    let destination='support@staycamped.com';
+    if(pilot!==undefined){
+      const permitted=new Map([
+        ['guest','736fa4b21ae1220e7131eeb32694e5817e8eaeb0d77aa2857a9cf2eb6f282dbe'],
+        ['host','96920c2cc8fa1e57580a4ed1388ae4abbdd59993adcc455ea4bc46e7134f4065']
+      ]);
+      if(typeof pilot?.address!=='string'||!permitted.has(pilot.role)||
+         createHash('sha256').update(pilot.address).digest('hex')!==permitted.get(pilot.role)||
+         id.split('/')[1]!==pilot.role)return res.status(403).end();
+      destination=pilot.address;
+    }
     const r=await fetch('https://api.resend.com/emails',{
       method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':id},
       body:JSON.stringify({from:'Stay Camped <bookings@staycamped.com>',reply_to:'support@staycamped.com',
-        to:['support@staycamped.com'],subject,text}),signal:AbortSignal.timeout(6500)
+        to:[destination],subject,text}),signal:AbortSignal.timeout(6500)
     });
     if(!r.ok)return res.status(r.status).end();
     return res.json({id:(await r.json()).id});
