@@ -14,13 +14,18 @@ if ([location.hash.slice(1), location.search].some(part =>
   const notice = document.createElement('p');
   notice.setAttribute('role', 'alert');
   notice.className = 'booking-card';
-  notice.textContent = 'This email link expired or was already used. Try signing in or request a new link. ';
-  for (const [label, href] of [['Guest account', 'guest-signup.html'], ['Host account', 'owner-signup.html']]) {
-    const link = document.createElement('a');
-    link.href = href;
-    link.textContent = label;
-    notice.append(' ', link);
-  }
+  notice.textContent = 'This link has expired or was already used. Your email may already be confirmed. ';
+  const login = document.createElement('a');
+  login.className = 'button';
+  login.href = 'book-a-stay.html?from=confirmation#renter-sign-in';
+  login.textContent = 'Sign in';
+  const retry = document.createElement('a');
+  retry.href = 'guest-signup.html';
+  retry.textContent = 'Request a new guest link';
+  const host = document.createElement('a');
+  host.href = 'owner-signup.html';
+  host.textContent = 'Host account';
+  notice.append(login, ' ', retry, ' · ', host);
   browse.before(notice);
 }
 
