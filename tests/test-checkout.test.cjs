@@ -229,3 +229,18 @@ test('checkout return reports a paid test session only for its renter', async t 
   signedInUser = '00000000-0000-4000-8000-000000000003';
   assert.equal((await call('POST', { sessionId })).code, 404);
 });
+
+test('custom production domain enables test checkout on both public links only for trusted origins', async t => {
+  setPreviewEnvironment(t,{VERCEL_ENV:'production',VERCEL_PROJECT_PRODUCTION_URL:'www.staycamped.com'});
+  assert.equal((await call('GET')).body.feeCents,800);
+  assert.equal((await call('POST',quote,'https://www.staycamped.com.example.org')).code,403);
+  for (const expectedOrigin of ['https://www.staycamped.com','https://stay-camped-v-7-krr4.vercel.app']) {
+    const stub=mockQuote(t,{expectedOrigin});
+    assert.equal((await call('POST',quote,expectedOrigin)).code,200);
+    stub.mock.restore();
+  }
+  process.env.VERCEL_PROJECT_PRODUCTION_URL='staycamped.com';
+  assert.equal((await call('GET')).body.enabled,true);
+  process.env.STAYCAMPED_STRIPE_TEST_KEY='rk_live_fixture';
+  assert.equal((await call('GET')).body.enabled,false);
+});

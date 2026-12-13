@@ -14,12 +14,14 @@ module.exports = async function testCheckout(req, res) {
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? '';
   const environment = process.env.VERCEL_ENV;
   const checkoutHost = environment === 'production' ? productionHost : previewHost;
+  const publicHosts = ['www.staycamped.com', 'staycamped.com', 'stay-camped-v-7-krr4.vercel.app'];
+  const production = environment === 'production';
   const requirements = {
     deploymentEnvironment: environment === 'preview' || environment === 'production',
     stripeTestKey: /^(sk|rk)_test_/.test(stripeKey ?? ''),
     supabasePublishableKey: Boolean(supabaseKey),
     bookingFee: /^\d{1,6}$/.test(configuredFee) && fee > 0,
-    deploymentHost: vercelHost.test(checkoutHost),
+    deploymentHost: vercelHost.test(checkoutHost) || (production && publicHosts.includes(checkoutHost)),
   };
   const missing = Object.entries(requirements)
     .filter(([, configured]) => !configured)
@@ -36,8 +38,8 @@ module.exports = async function testCheckout(req, res) {
   if (!enabled) return res.status(503).json({ error: 'Test checkout is unavailable.' });
 
   const origin = req.headers.origin;
-  const allowedOrigins = [previewHost, branchHost, productionHost]
-    .filter((host) => vercelHost.test(host))
+  const allowedOrigins = [previewHost, branchHost, productionHost, ...(production ? publicHosts : [])]
+    .filter(host => vercelHost.test(host) || (production && publicHosts.includes(host)))
     .map((host) => 'https://' + host);
   if (!allowedOrigins.includes(origin)) {
     return res.status(403).json({ error: 'Use this Stay Camped site to start checkout.' });
