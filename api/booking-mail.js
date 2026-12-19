@@ -1,4 +1,5 @@
 const {createHash}=require('node:crypto');
+const {bookingMailHtml}=require("../booking-mail-html.cjs");
 module.exports=async function mail(req,res){
   res.setHeader('Cache-Control','no-store');
   const key=process.env.STAYCAMPED_RESEND_KEY;
@@ -18,7 +19,7 @@ module.exports=async function mail(req,res){
     const r=await fetch('https://api.resend.com/emails',{
       method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':id},
       body:JSON.stringify({from:'Stay Camped <bookings@staycamped.com>',reply_to:'support@staycamped.com',
-        to:['support@staycamped.com'],subject,text}),signal:AbortSignal.timeout(6500)
+        to:['support@staycamped.com'],subject,text,html:bookingMailHtml(subject,text,id)}),signal:AbortSignal.timeout(6500)
     });
     if(!r.ok)return res.status(r.status).end();
     return res.json({id:(await r.json()).id});
